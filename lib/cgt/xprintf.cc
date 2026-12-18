@@ -76,7 +76,7 @@ xvsprintf(char *&buf, long &buflen, const char *fmt, va_list ap)
 
     if (len >= (size_t)buflen)
     {
-	delete buf;
+	delete [] buf;
 	buf = new char[buflen = len + 1];
 
 	if (buf == NULL)

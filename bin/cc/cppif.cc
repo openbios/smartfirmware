@@ -117,7 +117,7 @@ primary(Cpp_node *&buf, struct Ret &ret)
 		char *s;
 		ret.val = strtol(buf->text, &s, 0);
 
-		if (tolower(*s) == 'u' || tolower(s[1]) == 'u')
+		if (tolower(*s) == 'u' || (*s != '\0' && tolower(s[1]) == 'u'))
 			ret.is_signed = FALSE;
 		else
 			ret.is_signed = TRUE;

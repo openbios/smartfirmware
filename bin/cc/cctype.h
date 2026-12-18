@@ -94,6 +94,7 @@ protected:
 				_volatile = FALSE; _inpool = FALSE; }
 	virtual ~Type() { }
 	Integer &dosize();		// size in min_addressable chunks
+	unsigned long basehash();	// hash of the fields above, minus _size
 
 public:
 	Type()
@@ -226,6 +227,7 @@ public:
 	virtual void debug();
 	virtual Type *dup();
 	virtual int hashlen();
+	virtual unsigned long hash();
 	virtual void size(Integer &s);
 	virtual int align();
 	virtual boolean operator==(Type &t);
@@ -249,6 +251,7 @@ public:
 	virtual void debug();
 	virtual Type *dup();
 	virtual int hashlen();
+	virtual unsigned long hash();
 	virtual void size(Integer &s);
 	virtual int align();
 	virtual int getwidth();
@@ -475,7 +478,7 @@ protected:
 	boolean _retref;				// returning a reference or not?
 	boolean _varargs;
 	int _functype;				// Pascal, FORTRAN, extern "C"
-	Param_arr *_args;				// needs to be last element for hash()
+	Param_arr *_args;
 
 	Function_type(Function_type &f);
 
@@ -530,7 +533,7 @@ public:
 	virtual void debug();
 	virtual Type *dup();
 	virtual int hashlen();
-	//virtual unsigned long hash();
+	virtual unsigned long hash();
 	virtual boolean operator==(Type &t);
 	//virtual void size(Integer &s);
 	//virtual int align();

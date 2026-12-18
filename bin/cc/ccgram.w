@@ -1489,17 +1489,22 @@ parameter_declaration <Param_arr*>
 		(<void>
 		'=' initializer
 				{
-					p.init($initializer);
+					// "(void)" is dropped from the list above, which frees p
+					if ($$->size() > 0)
+						$$->elt($$->size() - 1).init($initializer);
+
 					int refcount = 0;
 
 					if (!$initializer->is_static_init(&refcount)
 							|| refcount > 1)
-						error(EXPECTED_CONST_INITIALIZERS, p.symbol());
+						error(EXPECTED_CONST_INITIALIZERS,
+								($$->size() > 0) ?
+								$$->elt($$->size() - 1).symbol() : "void");
 
 					if (!g_cplusplus && g_strict_iso)
 						warn(DEFAULT_PARAM_IS_NOT_ISO);
 				}
-		| [] { p.init(NULL); }
+		| []		// a new Param's init() is already NULL
 		)
 	;
 

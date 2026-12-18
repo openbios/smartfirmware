@@ -99,21 +99,37 @@ Type::operator==(Type &t)
 			isconst() == t.isconst() && isvolatile() == t.isvolatile();
 }
 
-// default type hash is pretty straight-forward - we do not hash _size
-// as it will be set later when we calculate the actual sizes of objects
+// Type hashes combine the fields one at a time.  They used to hash the
+// object's raw bytes, which assumed the old g++ layout (vtable pointer
+// after the data) and no padding: with today's ABIs that read past the
+// object and through padding holes, so equal types could hash differently.
 //
-unsigned long
-Type::hash()
+static inline unsigned long
+hashmix(unsigned long hash, unsigned long v)
 {
-	unsigned long hash = 0;
-	char *ptr = (char *)&_typeval;
-	int len = hashlen() - sizeof _size;
+	return (hash << 3) + v;
+}
 
-	for (int i = 0; i < len; i++)
-		hash = (hash << 3) + *ptr++;
-
+static inline unsigned long
+hashdone(unsigned long hash)
+{
 	return hash ^ (hash >> 16);
 }
+
+// we do not hash _size as it will be set later when we calculate the
+// actual sizes of objects
+//
+unsigned long
+Type::basehash()
+{
+	unsigned long hash = (unsigned long)_typeval;
+
+	hash = hashmix(hash, _const);
+	hash = hashmix(hash, _volatile);
+	return hashmix(hash, _inpool);
+}
+
+unsigned long Type::hash() { return hashdone(basehash()); }
 
 Type *Void_type::dup() { return new Void_type(*this); }
 int Void_type::hashlen() { return sizeof *this; }
@@ -133,15 +149,10 @@ int Int_type::hashlen() { return sizeof *this; }
 unsigned long
 Int_type::hash() 
 {
-	unsigned long hash = 0;
-	char *ptr = (char *)&_typeval;
-
-	// hash everything upto the IntegerClass
-	while (ptr < (char *)&_ic)
-		hash = (hash << 3) + *ptr++;
+	unsigned long hash = hashmix(basehash(), _sign);
 
 	hash += _ic->bits();		// and hash the size of this IntegerClass
-	return hash ^ (hash >> 16);
+	return hashdone(hash);
 }
 
 boolean
@@ -182,16 +193,11 @@ int Float_type::hashlen() { return sizeof *this; }
 unsigned long
 Float_type::hash() 
 {
-	unsigned long hash = 0;
-	char *ptr = (char *)&_typeval;
-
-	// hash everything upto the FloatClass
-	while (ptr < (char *)&_fc)
-		hash = (hash << 3) + *ptr++;
+	unsigned long hash = basehash();
 
 	// and hash the size of this FloatClass
 	hash +=  (_fc->mantissa() << 16) + _fc->exponent();
-	return hash ^ (hash >> 16);
+	return hashdone(hash);
 }
 
 void
@@ -251,6 +257,18 @@ Array_type::free()
 
 Type *Array_type::dup() { return new Array_type(*this); }
 int Array_type::hashlen() { return sizeof *this; }
+
+unsigned long
+Array_type::hash()
+{
+	unsigned long hash = hashmix(basehash(), ptrhash(_type));
+	long len;
+
+	if (integertol(_len, len))
+		hash = hashmix(hash, (unsigned long)len);
+
+	return hashdone(hashmix(hash, _complete));
+}
 void Array_type::size(Integer &s) { _type->size(s); s *= _len; }
 int Array_type::align() { return _type->align(); }
 boolean Array_type::complete()
@@ -282,6 +300,8 @@ Pointer_type::free()
 
 Type *Pointer_type::dup() { return new Pointer_type(*this); }
 int Pointer_type::hashlen() { return sizeof *this; }
+unsigned long Pointer_type::hash()
+		{ return hashdone(hashmix(basehash(), ptrhash(_type))); }
 
 void
 Pointer_type::size(Integer &s)
@@ -539,18 +559,13 @@ Type *Struct_type::dup() { return new Struct_type(*this); }
 unsigned long
 Struct_type::hash()
 {
-	unsigned long hash = 0;
-	char *ptr = (char *)&_typeval;
+	unsigned long hash = basehash();
 
-	// hash everything upto the info
-	while (ptr < (char *)&_info)
-		hash = (hash << 3) + *ptr++;
-
-	hash += ptrhash(_info->name());
+	hash += strhash(_info->name());
 
 	for (Scope *s = _info->scope(); s != NULL; s = s->parent())
 		if (s->symbol() != NULL)
-			hash += ptrhash(s->symbol()->name());
+			hash += strhash(s->symbol()->name());
 
 	return hash ^ (hash >> 16);
 }
@@ -915,12 +930,13 @@ Type *Function_type::dup()
 unsigned long
 Function_type::hash() 
 {
-	unsigned long hash = 0;
-	char *ptr = (char *)&_typeval;
+	unsigned long hash = basehash();
 
-	// hash everything upto the args
-	while (ptr < (char *)&_args)
-		hash = (hash << 3) + *ptr++;
+	hash = hashmix(hash, ptrhash(_classname));
+	hash = hashmix(hash, ptrhash(_retval));
+	hash = hashmix(hash, _retref);
+	hash = hashmix(hash, _varargs);
+	hash = hashmix(hash, _functype);
 
 	// now hash each arg
 	if (_args != NULL)
@@ -932,11 +948,13 @@ Function_type::hash()
 			hash += g_void_type->hash();
 	}
 
-	return hash ^ (hash >> 16);
+	return hashdone(hash);
 }
 
 Type *Overload_type::dup() { return new Overload_type(*this); }
 int Overload_type::hashlen() { return sizeof *this; }
+unsigned long Overload_type::hash()
+		{ return hashdone(hashmix(basehash(), ptrhash(_sym))); }
 
 boolean
 Overload_type::operator==(Type &t)

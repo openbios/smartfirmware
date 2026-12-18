@@ -401,8 +401,8 @@ main(int argc, char **argv)
 
 		print_unused_files(stderr, argv[optind]);
 		meminfo(allocspc, freespc, allocblks, freeblks, endarena, arenasz);
-		fprintf(stderr, "total memory used is %dK; end arena %p\n",
-				arenasz / 1024, endarena);
+		fprintf(stderr, "total memory used is %luK; end arena %p\n",
+				(unsigned long)(arenasz / 1024), endarena);
 	}
 
 	if (!ret + num_errors())

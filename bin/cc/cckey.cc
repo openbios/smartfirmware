@@ -40,8 +40,8 @@
 #include "tokens.h"
 #include <pool.h>
 
-implement_hashtable(C_keyword_tab, C_keyword_iter, C_keyword, const char*, ptrhash);
-implement_hashtableiter(C_keyword_tab, C_keyword_iter, C_keyword, const char*, ptrhash);
+implement_hashtable(C_keyword_tab, C_keyword_iter, C_keyword, const char*, strhash);
+implement_hashtableiter(C_keyword_tab, C_keyword_iter, C_keyword, const char*, strhash);
 
 C_keyword_tab g_keywords;
 
