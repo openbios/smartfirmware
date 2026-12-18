@@ -53,6 +53,7 @@
 
 extern const char **environ;
 
+int
 main(int argc, const char *argv[])
 {
 	int i, j;

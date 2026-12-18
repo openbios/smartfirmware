@@ -58,9 +58,9 @@ protected:
 	void closefile();
 
 	void putindent(int num);
-	void doputf(char *fmt, va_list ap);
-	void putf(char *fmt, ...);
-	void putf(int ind, char *fmt, ...);
+	void doputf(const char *fmt, va_list ap);
+	void putf(const char *fmt, ...);
+	void putf(int ind, const char *fmt, ...);
 
 	inline void put(int ch)
 	{

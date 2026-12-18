@@ -46,6 +46,7 @@ testfindbits(uLong v)
     printf("findhighestbit(0x%08lX) = %d\n", v, findhighestbit(v));
 }
 
+int
 main()
 {
     testfindbits(0);

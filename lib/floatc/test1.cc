@@ -84,7 +84,7 @@ boolean
 testtraphandler(enum FloatTrapType t, enum FloatOperationType optype,
 	Float const &a, Float const &b, Float &r)
 {
-    printf("Trap: type = %s, op = %s, status = 0x%02lX\n", floattraptype(t),
+    printf("Trap: type = %s, op = %s, status = 0x%02X\n", floattraptype(t),
 	    floatoperationtype(optype), a.floatclass().status());
     dumpfloat("\ta = ", a);
     dumpfloat("\tb = ", b);
@@ -122,20 +122,20 @@ dumpfloatclass(char const *name, FloatClass &fc, FILE *file = stdout,
     fprintf(file, "%s.alloc() = %s\n", name, fc.alloc() ? "TRUE" : "FALSE");
     fprintf(file, "%s.mhind() = %d\n", name, fc.mhind());
     fprintf(file, "%s.mhshift() = %d\n", name, fc.mhshift());
-    fprintf(file, "%s.mhmask() = 0x%08lX\n", name, fc.mhmask());
+    fprintf(file, "%s.mhmask() = 0x%08X\n", name, fc.mhmask());
     fprintf(file, "%s.mlind() = %d\n", name, fc.mlind());
     fprintf(file, "%s.mlshift() = %d\n", name, fc.mlshift());
-    fprintf(file, "%s.mlmask() = 0x%08lX\n", name, fc.mlmask());
+    fprintf(file, "%s.mlmask() = 0x%08X\n", name, fc.mlmask());
     fprintf(file, "%s.ehind() = %d\n", name, fc.ehind());
     fprintf(file, "%s.ehshift() = %d\n", name, fc.ehshift());
-    fprintf(file, "%s.ehmask() = 0x%08lX\n", name, fc.ehmask());
+    fprintf(file, "%s.ehmask() = 0x%08X\n", name, fc.ehmask());
     fprintf(file, "%s.elind() = %d\n", name, fc.elind());
     fprintf(file, "%s.elshift() = %d\n", name, fc.elshift());
-    fprintf(file, "%s.elmask() = 0x%08lX\n", name, fc.elmask());
-    fprintf(file, "%s.efmask() = 0x%08lX\n", name, fc.efmask());
+    fprintf(file, "%s.elmask() = 0x%08X\n", name, fc.elmask());
+    fprintf(file, "%s.efmask() = 0x%08X\n", name, fc.efmask());
     fprintf(file, "%s.sind() = %d\n", name, fc.sind());
     fprintf(file, "%s.sshift() = %d\n", name, fc.sshift());
-    fprintf(file, "%s.smask() = 0x%08lX\n", name, fc.smask());
+    fprintf(file, "%s.smask() = 0x%08X\n", name, fc.smask());
     char label[BUFSIZ];
     sprintf(label, "%s.zero() = ", name);
     dumpfloat(label, fc.zero(), file, fp);
@@ -342,7 +342,7 @@ floatshifttest(char const *name, FloatClass &fc)
 	}
 
 	uLong out = fx.mlshift(i);
-	sprintf(label, "%s, fx.mlshift(%d) = (out = 0x%08lX), ", name, i, out);
+	sprintf(label, "%s, fx.mlshift(%d) = (out = 0x%08X), ", name, i, out);
 	dumpfloat(label, fx, FALSE);
     }
 
@@ -351,7 +351,7 @@ floatshifttest(char const *name, FloatClass &fc)
 	Float fx(fc, vec);
 	char label[BUFSIZ];
 	uLong out = fx.mrshift(i);
-	sprintf(label, "%s, fx.mrshift(%d) = (out = 0x%08lX), ", name, i, out);
+	sprintf(label, "%s, fx.mrshift(%d) = (out = 0x%08X), ", name, i, out);
 	dumpfloat(label, fx, FALSE);
     }
 
@@ -360,7 +360,7 @@ floatshifttest(char const *name, FloatClass &fc)
 	Float fx(fc, vec);
 	char label[BUFSIZ];
 	uLong out = fx.elshift(i);
-	sprintf(label, "%s, fx.elshift(%d) = (out = 0x%08lX), ", name, i, out);
+	sprintf(label, "%s, fx.elshift(%d) = (out = 0x%08X), ", name, i, out);
 	dumpfloat(label, fx, FALSE);
     }
 
@@ -369,7 +369,7 @@ floatshifttest(char const *name, FloatClass &fc)
 	Float fx(fc, vec);
 	char label[BUFSIZ];
 	uLong out = fx.ershift(i);
-	sprintf(label, "%s, fx.ershift(%d) = (out = 0x%08lX), ", name, i, out);
+	sprintf(label, "%s, fx.ershift(%d) = (out = 0x%08X), ", name, i, out);
 	dumpfloat(label, fx, FALSE);
     }
 
@@ -378,7 +378,7 @@ floatshifttest(char const *name, FloatClass &fc)
 	Float fx(fc, vec);
 	char label[BUFSIZ];
 	uLong out = fx.lshift(i);
-	sprintf(label, "%s, fx.lshift(%d) = (out = 0x%08lX), ", name, i, out);
+	sprintf(label, "%s, fx.lshift(%d) = (out = 0x%08X), ", name, i, out);
 	dumpfloat(label, fx, FALSE);
     }
 
@@ -387,7 +387,7 @@ floatshifttest(char const *name, FloatClass &fc)
 	Float fx(fc, vec);
 	char label[BUFSIZ];
 	uLong out = fx.rshift(i);
-	sprintf(label, "%s, fx.rshift(%d) = (out = 0x%08lX), ", name, i, out);
+	sprintf(label, "%s, fx.rshift(%d) = (out = 0x%08X), ", name, i, out);
 	dumpfloat(label, fx, FALSE);
     }
 
@@ -1230,6 +1230,7 @@ floattrigtest()
     atanh(f20);
 }
 
+int
 main(/*int argc, char **argv*/)
 {
 //    errorinfo(argv[0], NULL, 0, &v, &m);

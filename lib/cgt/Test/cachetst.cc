@@ -89,6 +89,7 @@ char *dictionary[] =
     NULL
 };
 
+int
 main()
 {
     printf("Testing...\n");

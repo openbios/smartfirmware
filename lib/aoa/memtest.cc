@@ -56,6 +56,7 @@ extern "C" void *sbrk(size_t len);
 extern const char *environ[];
 #endif
 
+int
 main(int argc, char *argv[])
 {
     int z = 0x410000;

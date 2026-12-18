@@ -1227,12 +1227,12 @@ GenJava::gencode(const char *infile, const char *headername,
 	/* parse these out of the filenames */
 	tokenclass = strdup(headername);
 	parserclass = strdup(parsername);
-	s = strchr(tokenclass, '.');
+	s = strchr((char *)tokenclass, '.');
 
 	if (s)
 		*s = '\0';
 
-	s = strchr(parserclass, '.');
+	s = strchr((char *)parserclass, '.');
 
 	if (s)
 		*s = '\0';

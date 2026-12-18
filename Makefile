@@ -3,7 +3,10 @@
 #
 
 world:
-	makeworld.sh
+	./makeworld.sh
+
+export:
+	./makeworld.sh export
 
 clean:
-	makeworld.sh clean
+	./makeworld.sh clean

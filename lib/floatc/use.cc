@@ -38,6 +38,7 @@
 
 #include "floatc.h"
 
+int
 main()
 {
     FloatClass fc(53, 11);		// standard 64 bit double

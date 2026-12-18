@@ -1,8 +1,7 @@
-CC = gcc
-# Add -DBYTE_ORDER_LITTLE_ENDIAN for those sorts of machines.
-#COMPFLAGS = -O -g -DBYTE_ORDER_LITTLE_ENDIAN
-#LITTLE_ENDIAN is already defined in FreeBSD
-COMPFLAGS = -O -g -Wall -DBYTE_ORDER_LITTLE_ENDIAN
+CXX = c++
+# Byte order is detected in fltdbl.cc; add -DBYTE_ORDER_LITTLE_ENDIAN or
+# -DBYTE_ORDER_BIG_ENDIAN only to override it.
+COMPFLAGS = -O -g -Wall
 INCLUDES = -I. -I../integer -I../cgt
 CFLAGS = $(COMPFLAGS) $(INCLUDES)
 LIBS = ../cgt/libcgt.a -lm -lc
@@ -18,7 +17,8 @@ FILES =	Makefile Makefile.be Makefile-dos LibFloat.make testplan \
 	test1.cc test1.std test2.cc test2.in test2.std \
 	test3.cc test3.std test4.cc test4.std test5.cc test5.std \
 	test6.cc test6.std
-TARGET = /cgt
+CGTDIR = /cgt
+TARGET = $(CGTDIR)
 
 TEST1 = test1.cc test1.std
 TEST2 = test2.cc test2.in test2.std
@@ -55,28 +55,28 @@ tests: test1 test2 test3 test4 test5 test6
 	-diff test6.out test6.std >test6.diff
 
 test1:	test1.o $(LIB)
-	$(CC) $(CFLAGS) -o test1 test1.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o test1 test1.o $(LIB) $(LIBS)
 
 test2:	test2.o $(LIB)
-	$(CC) $(CFLAGS) -o test2 test2.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o test2 test2.o $(LIB) $(LIBS)
 
 test3:	test3.o $(LIB)
-	$(CC) $(CFLAGS) -o test3 test3.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o test3 test3.o $(LIB) $(LIBS)
 
 test4:	test4.o $(LIB)
-	$(CC) $(CFLAGS) -o test4 test4.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o test4 test4.o $(LIB) $(LIBS)
 
 test5:	test5.o $(LIB)
-	$(CC) $(CFLAGS) -o test5 test5.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o test5 test5.o $(LIB) $(LIBS)
 
 test6:	test6.o $(LIB)
-	$(CC) $(CFLAGS) -o test6 test6.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o test6 test6.o $(LIB) $(LIBS)
 
 tstcvt:	tstcvt.o $(LIB)
-	$(CC) $(CFLAGS) -o tstcvt tstcvt.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o tstcvt tstcvt.o $(LIB) $(LIBS)
 
 tstlog:	tstlog.o $(LIB)
-	$(CC) $(CFLAGS) -o tstlog tstlog.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o tstlog tstlog.o $(LIB) $(LIBS)
 
 float.o:	float.cc floatc.h
 fltutil.o:	fltutil.cc floatc.h
@@ -104,7 +104,7 @@ clean:
 .SUFFIXES: .cc .o
 
 .cc.o:
-	$(CC) -c $(CFLAGS) $<
+	$(CXX) -c $(CFLAGS) $<
 
 tar:
 	tar -zcf floatc.tgz $(FILES)

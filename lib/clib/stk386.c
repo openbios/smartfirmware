@@ -463,6 +463,7 @@ func(int arg)
 	backtrace(FALSE);
 }
 
+int
 main(int argc, const char *argv[])
 {
 	programfilename(argv[0]);

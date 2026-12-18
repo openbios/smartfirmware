@@ -40,6 +40,7 @@
 #include <stdlib.h>
 #include <bitset.h>
 
+int
 main()
 {
     Bitset a;

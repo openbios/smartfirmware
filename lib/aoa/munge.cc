@@ -82,6 +82,7 @@ atop(char const *s)
     return (void *)l;
 }
 
+int
 main()
 {
     char *str;

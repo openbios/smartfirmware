@@ -45,6 +45,7 @@
 #define BINARY  23
 #define POINTERS (LINEAR > BINARY ? LINEAR : BINARY)
 
+int
 main()
 {
     printf("Testing...\n");

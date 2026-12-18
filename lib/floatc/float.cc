@@ -51,7 +51,7 @@ FloatClass fcdouble(52, 11);
 FloatClass fcquad(112, 15);
 FloatClass fcocta(236, 19);
 
-#define ALLONES (~0UL)
+#define ALLONES (((uLong)~0UL))
 
 void
 FloatClass::InitParameters()

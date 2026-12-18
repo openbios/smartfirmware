@@ -1,4 +1,5 @@
-CC = gcc
+CC = cc
+CXX = c++
 # optional COMPFLAGS: -DGETTIMEOFDAY -DBACKTRACE -DBLOCKKERN -DMTSAFE
 COMPFLAGS = -O2 -Wall -DGETTIMEOFDAY
 INCLUDES = -I../cgt
@@ -21,7 +22,8 @@ LIB = libaoa.a
 LIB_I = libaoa_i.a
 GCLIB = libaoagc.a
 LIBS = ../cgt/libcgt.a
-TARGET = /cgt
+CGTDIR = /cgt
+TARGET = $(CGTDIR)
 
 all:	$(LIB) $(LIB_I) $(GCLIB) $(HDRS) memtest memt memt2 \
 	gctest example munge hist \
@@ -31,11 +33,11 @@ all:	$(LIB) $(LIB_I) $(GCLIB) $(HDRS) memtest memt memt2 \
 #	runlogwf runlogwg runloggnu runloggnu+ runlogg++ runlogcsri runlogqf
 
 gctest: gctest.o $(GCLIB) $(LIB)
-	$(CC) $(CFLAGS) -o gctest gctest.o $(GCLIB) $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o gctest gctest.o $(GCLIB) $(LIB) $(LIBS)
 gctest.o: gctest.c gcext.h
 
 example: example.o $(GCLIB) $(LIB)
-	$(CC) $(CFLAGS) -o example example.o $(GCLIB) $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o example example.o $(GCLIB) $(LIB) $(LIBS)
 example.o: example.cc gcext.h
 
 $(GCLIB): $(GCOBJS)
@@ -63,62 +65,62 @@ $(LIB_I):	$(OBJS_I)
 	if [ -x /usr/bin/ranlib ]; then ranlib $(LIB_I); else ar rs $(LIB_I); fi
 
 log2test:	log2test.o
-	$(CC) $(CFLAGS) -o log2test log2test.o $(LIBS)
+	$(CXX) $(CFLAGS) -o log2test log2test.o $(LIBS)
 
 memtest:	memtest.o $(LIB)
-	$(CC) $(CFLAGS) -o memtest memtest.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o memtest memtest.o $(LIB) $(LIBS)
 
 memt:	memt.o $(LIB)
-	$(CC) $(CFLAGS) -o memt memt.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o memt memt.o $(LIB) $(LIBS)
 
 memt2:	memt2.o $(LIB)
-	$(CC) $(CFLAGS) -o memt2 memt2.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o memt2 memt2.o $(LIB) $(LIBS)
 
 munge:	munge.o
-	$(CC) $(CFLAGS) -o munge munge.o $(LIBS)
+	$(CXX) $(CFLAGS) -o munge munge.o $(LIBS)
 
 hist:	hist.o
-	$(CC) $(CFLAGS) -o hist hist.o $(LIBS)
+	$(CXX) $(CFLAGS) -o hist hist.o $(LIBS)
 
 runloga:	$(RUNLOGOBJS_AOA) $(LIB)
-	$(CC) $(CFLAGS) -o runloga $(RUNLOGOBJS_AOA) $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o runloga $(RUNLOGOBJS_AOA) $(LIB) $(LIBS)
 #	aout2exe runloga
 
 runlogbsd:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runlogbsd $(RUNLOGOBJS)
+	$(CXX) $(CFLAGS) -o runlogbsd $(RUNLOGOBJS)
 
 runlogf:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runlogf $(RUNLOGOBJS) ../fmalloc/libfmalloc.a ../cgt/libcgt.a
+	$(CXX) $(CFLAGS) -o runlogf $(RUNLOGOBJS) ../fmalloc/libfmalloc.a ../cgt/libcgt.a
 
 runlogdl:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runlogdl $(RUNLOGOBJS) -L/usr/local/lib -ldlmalloc
+	$(CXX) $(CFLAGS) -o runlogdl $(RUNLOGOBJS) -L/usr/local/lib -ldlmalloc
 
 runloggnu:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runloggnu $(RUNLOGOBJS) -lgnumalloc
+	$(CXX) $(CFLAGS) -o runloggnu $(RUNLOGOBJS) -lgnumalloc
 
 runloggnu+:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runloggnu+ $(RUNLOGOBJS) -lgnu+malloc
+	$(CXX) $(CFLAGS) -o runloggnu+ $(RUNLOGOBJS) -lgnu+malloc
 
 runlogg++:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runlogg++ $(RUNLOGOBJS_AOA) -lg++malloc
+	$(CXX) $(CFLAGS) -o runlogg++ $(RUNLOGOBJS_AOA) -lg++malloc
 
 runlogcsri:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runlogcsri $(RUNLOGOBJS) -lcsrimalloc
+	$(CXX) $(CFLAGS) -o runlogcsri $(RUNLOGOBJS) -lcsrimalloc
 
 runlogqf:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runlogqf $(RUNLOGOBJS_AOA) -lqfmalloc
+	$(CXX) $(CFLAGS) -o runlogqf $(RUNLOGOBJS_AOA) -lqfmalloc
 
 runloggc:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runloggc $(RUNLOGOBJS) -lgc
+	$(CXX) $(CFLAGS) -o runloggc $(RUNLOGOBJS) -lgc
 
 runlogi:	$(RUNLOGOBJS_AOA) aoa_i.o
-	$(CC) $(CFLAGS) -o runlogi $(RUNLOGOBJS_AOA) aoa_i.o $(LIBS)
+	$(CXX) $(CFLAGS) -o runlogi $(RUNLOGOBJS_AOA) aoa_i.o $(LIBS)
 
 runlogwf:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runlogwf $(RUNLOGOBJS) ../wfmalloc/libwfmalloc.a ../cgt/libcgt.a
+	$(CXX) $(CFLAGS) -o runlogwf $(RUNLOGOBJS) ../wfmalloc/libwfmalloc.a ../cgt/libcgt.a
 
 runlogwg:	$(RUNLOGOBJS)
-	$(CC) $(CFLAGS) -o runlogwg $(RUNLOGOBJS) ../wgmalloc/libwgmalloc.a ../cgt/libcgt.a
+	$(CXX) $(CFLAGS) -o runlogwg $(RUNLOGOBJS) ../wgmalloc/libwgmalloc.a ../cgt/libcgt.a
 
 aoa_i.o:	aoa.c
 	$(CC) $(CFLAGS) -DINSTRUMENT -c -o aoa_i.o aoa.c
@@ -139,7 +141,7 @@ clean:
 	$(CC) -c $(CFLAGS) $<
 
 .cc.o:
-	$(CC) -c $(CFLAGS) $<
+	$(CXX) -c $(CFLAGS) $<
 
 tar:
 	tar -zcf aoa.tgz $(FILES)
