@@ -143,7 +143,7 @@ usb_install_hub_driver(Environ *e, Package *pkg, USB_self *self,
 
 #ifdef DEBUG
 	for (i = 0; i < num; i++)
-		dprintf("\tdevice_removable[%d]=%#x port_power_ctrl_mask[%d]=%#x\n",
+		sf_dprintf("\tdevice_removable[%d]=%#x port_power_ctrl_mask[%d]=%#x\n",
 			i, removable[i], i, power[i]);
 #endif	/* DEBUG */
 

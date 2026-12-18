@@ -142,21 +142,21 @@ check_free(char *str)
 	{
 		if ((size_t)b < (size_t)g_memory || (size_t)b >= (size_t)g_memory + g_max)
 		{
-			dprintf("check %s: block pointer %p is out of range!\n", b);
+			sf_dprintf("check %s: block pointer %p is out of range!\n", b);
 			break;
 		}
 
 		/* preceding block should end with a tail guard */
 		if (b != g_free && 
 				*(guard_t*)((char*)b - sizeof (guard_t)) != TAIL_GUARD)
-			dprintf("check %s: tail guard of prev %p len %d trashed!\n",
+			sf_dprintf("check %s: tail guard of prev %p len %d trashed!\n",
 					str, b, b->len);
 		
 		/* next block should begin with a head guard */
 		if (b->next && 
 				*(guard_t*)((char*)b + b->len + sizeof (guard_t)) !=
 						HEAD_GUARD)
-			dprintf("check %s: head guard of next %p len %d trashed!\n",
+			sf_dprintf("check %s: head guard of next %p len %d trashed!\n",
 					str, b, b->len);
 
 		/* check only smaller blocks because this is expensive */
@@ -164,7 +164,7 @@ check_free(char *str)
 			for (p = (char*)b + sizeof *b; p < (char*)b + b->len; p++)
 				if (*p != FREE_GUARD)
 				{
-					dprintf("check %s: free area at %p trashed - %p (%d)\n",
+					sf_dprintf("check %s: free area at %p trashed - %p (%d)\n",
 							str, p, b, b->len);
 					break;
 				}
@@ -383,11 +383,11 @@ free(void *ptr)
 
 #ifdef DEBUG_MALLOC
 	if (*(guard_t*)((char*)f + sizeof (size_t)) != HEAD_GUARD)
-		dprintf("free: head guard of block %p len %d trashed!\n",
+		sf_dprintf("free: head guard of block %p len %d trashed!\n",
 				ptr, f->len);
 	
 	if (*(guard_t*)((char*)f + f->len - sizeof (guard_t)) != TAIL_GUARD)
-		dprintf("free: tail guard of block %p len %d trashed!\n",
+		sf_dprintf("free: tail guard of block %p len %d trashed!\n",
 				ptr, f->len);
 #endif
 		
@@ -488,11 +488,11 @@ realloc(void *ptr, size_t size)
 
 #ifdef DEBUG_MALLOC
 	if (*(guard_t*)((char*)o + sizeof (size_t)) != HEAD_GUARD)
-		dprintf("realloc - head guard of block %p len %d trashed!\n",
+		sf_dprintf("realloc - head guard of block %p len %d trashed!\n",
 				ptr, osz);
 	
 	if (*(guard_t*)((char*)o + o->len - sizeof (guard_t)) != TAIL_GUARD)
-		dprintf("realloc - tail guard of block %p len %d trashed!\n",
+		sf_dprintf("realloc - tail guard of block %p len %d trashed!\n",
 				ptr, osz);
 #endif
 	
@@ -527,22 +527,22 @@ dump_heap()
 		if (!end)
 			end = (size_t)g_memory + g_max;
 
-		dprintf("%p: size %#x (%d) free, next %p\n", b, b->len, b->len, b->next);
+		sf_dprintf("%p: size %#x (%d) free, next %p\n", b, b->len, b->len, b->next);
 
 		for (i = 0; i < 10 && (size_t)a < end; i++)
 		{
-			dprintf("%p: size %#x (%d) allocated\n", a, a->len, a->len);
+			sf_dprintf("%p: size %#x (%d) allocated\n", a, a->len, a->len);
 			a = (Block *)((char *)a + a->len);
 		}
 
 		if ((size_t)a < end)
 		{
-			dprintf("%p: ", a);
+			sf_dprintf("%p: ", a);
 
 			for (i = 0; (size_t)a < end; i++)
 				a = (Block *)((char *)a + a->len);
 
-			dprintf("%d more allocated blocks\n", i);
+			sf_dprintf("%d more allocated blocks\n", i);
 		}
 	}
 }

@@ -480,16 +480,16 @@ typedef struct self Self;
 static void
 dump_regs(Environ *e, Self *s)
 {
-	dprintf("\n");
-	dprintf("ethxpro: scb_rus/scb_cus: %#x\n", CSR_READ_1(s, CSR_SCB_RUSCUS));
-	dprintf("ethxpro: scb_statack: %#x\n", CSR_READ_1(s, CSR_SCB_STATACK));
-	dprintf("ethxpro: scb_command: %#x\n", CSR_READ_1(s, CSR_SCB_COMMAND));
-	dprintf("ethxpro: scb_intrcntl: %#x\n", CSR_READ_1(s, CSR_SCB_INTRCNTL));
-	dprintf("ethxpro: scb_general: %#x\n", CSR_READ_4(s, CSR_SCB_GENERAL));
-	dprintf("ethxpro: port: %#x\n", CSR_READ_4(s, CSR_PORT));
-	dprintf("ethxpro: flash control: %#x\n", CSR_READ_2(s, CSR_FLASHCONTROL));
-	dprintf("ethxpro: eeprom ctrl: %#x\n", CSR_READ_2(s, CSR_EEPROMCONTROL));
-	dprintf("ethxpro: mdi control: %#x\n", CSR_READ_4(s, CSR_MDICONTROL));
+	sf_dprintf("\n");
+	sf_dprintf("ethxpro: scb_rus/scb_cus: %#x\n", CSR_READ_1(s, CSR_SCB_RUSCUS));
+	sf_dprintf("ethxpro: scb_statack: %#x\n", CSR_READ_1(s, CSR_SCB_STATACK));
+	sf_dprintf("ethxpro: scb_command: %#x\n", CSR_READ_1(s, CSR_SCB_COMMAND));
+	sf_dprintf("ethxpro: scb_intrcntl: %#x\n", CSR_READ_1(s, CSR_SCB_INTRCNTL));
+	sf_dprintf("ethxpro: scb_general: %#x\n", CSR_READ_4(s, CSR_SCB_GENERAL));
+	sf_dprintf("ethxpro: port: %#x\n", CSR_READ_4(s, CSR_PORT));
+	sf_dprintf("ethxpro: flash control: %#x\n", CSR_READ_2(s, CSR_FLASHCONTROL));
+	sf_dprintf("ethxpro: eeprom ctrl: %#x\n", CSR_READ_2(s, CSR_EEPROMCONTROL));
+	sf_dprintf("ethxpro: mdi control: %#x\n", CSR_READ_4(s, CSR_MDICONTROL));
 }
 #else
 #	define dump_regs(e, s)	/* e, s */
@@ -588,7 +588,7 @@ read_mac_addr(Environ *e, Package *pkg, Self *s, Pci_device_info *devinfo)
 		return E_BAD_ARGUMENT;
 
 	/* may need to swap the two halves of data */
-#ifdef BIG_ENDIAN
+#ifdef SF_BIG_ENDIAN
 	s->mac_addr[0] = mac_addr[1];
 	s->mac_addr[1] = mac_addr[0];
 	s->mac_addr[2] = mac_addr[3];

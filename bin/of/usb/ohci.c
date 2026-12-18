@@ -88,38 +88,38 @@ typedef struct pci_self Self;
 void
 ohci_dumpregs(Self *sc)
 {
-	dprintf("ohci_dumpregs: rev=0x%08x control=0x%08x command=0x%08x\n",
+	sf_dprintf("ohci_dumpregs: rev=0x%08x control=0x%08x command=0x%08x\n",
 	       OREAD4(sc, OHCI_REVISION),
 	       OREAD4(sc, OHCI_CONTROL),
 	       OREAD4(sc, OHCI_COMMAND_STATUS));
-	dprintf("               intrstat=0x%08x intre=0x%08x intrd=0x%08x\n",
+	sf_dprintf("               intrstat=0x%08x intre=0x%08x intrd=0x%08x\n",
 	       OREAD4(sc, OHCI_INTERRUPT_STATUS),
 	       OREAD4(sc, OHCI_INTERRUPT_ENABLE),
 	       OREAD4(sc, OHCI_INTERRUPT_DISABLE));
-	dprintf("               hcca=0x%08x percur=0x%08x ctrlhd=0x%08x\n",
+	sf_dprintf("               hcca=0x%08x percur=0x%08x ctrlhd=0x%08x\n",
 	       OREAD4(sc, OHCI_HCCA),
 	       OREAD4(sc, OHCI_PERIOD_CURRENT_ED),
 	       OREAD4(sc, OHCI_CONTROL_HEAD_ED));
-	dprintf("               ctrlcur=0x%08x bulkhd=0x%08x bulkcur=0x%08x\n",
+	sf_dprintf("               ctrlcur=0x%08x bulkhd=0x%08x bulkcur=0x%08x\n",
 	       OREAD4(sc, OHCI_CONTROL_CURRENT_ED),
 	       OREAD4(sc, OHCI_BULK_HEAD_ED),
 	       OREAD4(sc, OHCI_BULK_CURRENT_ED));
-	dprintf("               done=0x%08x fmival=0x%08x fmrem=0x%08x\n",
+	sf_dprintf("               done=0x%08x fmival=0x%08x fmrem=0x%08x\n",
 	       OREAD4(sc, OHCI_DONE_HEAD),
 	       OREAD4(sc, OHCI_FM_INTERVAL),
 	       OREAD4(sc, OHCI_FM_REMAINING));
-	dprintf("               fmnum=0x%08x perst=0x%08x lsthrs=0x%08x\n",
+	sf_dprintf("               fmnum=0x%08x perst=0x%08x lsthrs=0x%08x\n",
 	       OREAD4(sc, OHCI_FM_NUMBER),
 	       OREAD4(sc, OHCI_PERIODIC_START),
 	       OREAD4(sc, OHCI_LS_THRESHOLD));
-	dprintf("               desca=0x%08x descb=0x%08x stat=0x%08x\n",
+	sf_dprintf("               desca=0x%08x descb=0x%08x stat=0x%08x\n",
 	       OREAD4(sc, OHCI_RH_DESCRIPTOR_A),
 	       OREAD4(sc, OHCI_RH_DESCRIPTOR_B),
 	       OREAD4(sc, OHCI_RH_STATUS));
-	dprintf("               port1=0x%08x port2=0x%08x\n",
+	sf_dprintf("               port1=0x%08x port2=0x%08x\n",
 	       OREAD4(sc, OHCI_RH_PORT_STATUS(1)),
 	       OREAD4(sc, OHCI_RH_PORT_STATUS(2)));
-	dprintf("         HCCA: frame_number=0x%04x done_head=0x%08x\n",
+	sf_dprintf("         HCCA: frame_number=0x%04x done_head=0x%08x\n",
 	       LE4(sc->hcca->hcca_frame_number),
 	       LE4(sc->hcca->hcca_done_head));
 }
@@ -273,7 +273,7 @@ again:
 		/* ack other interrupts blindly */
 	#ifdef DEBUG
 		if (status & ~OHCI_SF)
-			dprintf("ohci_device_request: blind-ack of status=%#x\n", status);
+			sf_dprintf("ohci_device_request: blind-ack of status=%#x\n", status);
 	#endif
 
 		OWRITE4(s, OHCI_INTERRUPT_STATUS, status);
@@ -285,17 +285,17 @@ again:
 		cprintf(e, "ohci_device_request: timeout for addr=%d endpoint=%d\n",
 				devaddr, endpoint);
 	#ifdef DEBUG
-		dprintf("ohci_decice_request: flags:");
+		sf_dprintf("ohci_decice_request: flags:");
 
 		for (i = 0; i < NUM_TDS; i++)
 		{
-			dprintf(" %d=%#x", i, LE4(s->td[i].td->td_flags));
+			sf_dprintf(" %d=%#x", i, LE4(s->td[i].td->td_flags));
 
 			if (&s->td[i] == etd)
 				break;
 		}
 
-		dprintf("\n\t");
+		sf_dprintf("\n\t");
 		ohci_dumpregs(s);
 	#endif
 		return E_ABORT;

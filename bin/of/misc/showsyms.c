@@ -107,7 +107,7 @@ readsymbols(const char *exe)
 		symarray[numsyms].addr = a;
 		symarray[numsyms].name = malloc(strlen(s) + 1);
 
-		if (symarray[numsyms].addr == NULL)
+		if (symarray[numsyms].name == NULL)
 		{
 			fprintf(stderr, "cannot strdup - out of memory!\n");
 			exit(1003);

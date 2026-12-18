@@ -97,6 +97,7 @@ int
 writefile(char *buf, int buflen)
 {
     fwrite(buf, 1, buflen, stdout);
+    return 0;
 }
 
 int
@@ -125,6 +126,8 @@ writepad(int addr, int padlen)
 
 	addr++;
     }
+
+    return 0;
 }
 
 void

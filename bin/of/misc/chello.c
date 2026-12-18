@@ -51,7 +51,7 @@ void __main() { }
 /* debug printf - could use varargs and vsprintf if so desired
  */
 void
-dprintf(const char *str)
+sf_dprintf(const char *str)
 {
 	sf_puts(str);
 }
@@ -75,7 +75,7 @@ printhexdigs(int hex)
 		buf[1] = 'A' + dig - 10;
 
 	buf[2] = '\0';
-	dprintf(buf);
+	sf_dprintf(buf);
 }
 
 void
@@ -83,17 +83,17 @@ printmacaddr(char *pbuf)
 {
 	int i;
 
-	dprintf("  [");
+	sf_dprintf("  [");
 
 	for (i = 0; i < 6; i++)
 	{
 	    if (i)
-		dprintf(":");
+		sf_dprintf(":");
 
 	    printhexdigs(pbuf[i]);
 	}
 
-	dprintf("]");
+	sf_dprintf("]");
 }
 
 extern int sf_strlen(const char *str);
@@ -133,8 +133,8 @@ walk_tree(Package *pkg, const char *type)
 				sf_strncmp(pbuf, type, plen) == 0)
 		{
 			sf_package_to_path(pkg, pbuf, sizeof pbuf);
-			dprintf("\t");
-			dprintf(pbuf);
+			sf_dprintf("\t");
+			sf_dprintf(pbuf);
 
 			if (netdevs)
 			{
@@ -148,7 +148,7 @@ walk_tree(Package *pkg, const char *type)
 					printmacaddr(pbuf);
 			}
 
-			dprintf("\r\n");
+			sf_dprintf("\r\n");
 		}
 
 		p = sf_child(pkg);
@@ -167,9 +167,9 @@ main(int argc, const char *argv[], const char *envv[])
 	 */
 	sf_init((void*)argv[argc + 1]);
 
-	dprintf("Hello, client-interface world!\r\n\r\n");
+	sf_dprintf("Hello, client-interface world!\r\n\r\n");
 
-	dprintf("ethernet devices:\r\n");
+	sf_dprintf("ethernet devices:\r\n");
 	walk_tree(sf_getroot(), "network");
 
 	return R_OK;

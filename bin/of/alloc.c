@@ -43,7 +43,7 @@
 
 #ifdef MAIN
 #include <stdio.h>
-#define dprintf printf
+#define sf_dprintf printf
 #endif
 
 /* General purpose allocator for use by /memory /mmu and /pci nodes codes */

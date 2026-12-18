@@ -132,7 +132,7 @@ isa_read(uInt addr)
 }
 
 void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	va_list args;
 	Byte buf[2048];
@@ -463,7 +463,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p << BYTE_SIZE;
 #else
@@ -472,7 +472,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p++ << BYTE_SIZE;
 		n |= *p++ << (BYTE_SIZE * 2);
@@ -502,7 +502,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p = (value >> BYTE_SIZE) & BYTE_MASK;
 #else
@@ -511,7 +511,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p++ = (value >> BYTE_SIZE) & BYTE_MASK;
 		*p++ = (value >> (BYTE_SIZE * 2)) & BYTE_MASK;

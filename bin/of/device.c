@@ -1287,16 +1287,16 @@ create_well_formed_chain(Environ *e, Package *pkg)
 #ifdef DEBUG
 	Byte buf[STR_SIZE];
 
-	dprintf("create_well_formed_chain: pkg=%p parent=%p currpkg=%p inst=%p\n",
+	sf_dprintf("create_well_formed_chain: pkg=%p parent=%p currpkg=%p inst=%p\n",
 			pkg, pkg->parent, e->currpkg, (Instance*)(uPtr)e->currinst);
 	get_device_name(e, pkg, buf);
-	dprintf("\tpkg=%s", buf);
+	sf_dprintf("\tpkg=%s", buf);
 	get_device_name(e, pkg->parent, buf);
-	dprintf(" parent=%s", buf);
+	sf_dprintf(" parent=%s", buf);
 	get_device_name(e, e->currpkg, buf);
-	dprintf(" currpkg=%s", buf);
+	sf_dprintf(" currpkg=%s", buf);
 	get_device_name(e, ((Instance*)(uPtr)e->currinst)->package, buf);
-	dprintf(" currinst=%s\n", buf);
+	sf_dprintf(" currinst=%s\n", buf);
 #endif
 
 	if (pkg == NULL)
@@ -1309,14 +1309,14 @@ create_well_formed_chain(Environ *e, Package *pkg)
 	e->currpkg = pkg;
 #ifdef DEBUG
 	get_device_name(e, pkg, buf);
-	dprintf("\tpkg=%p:%s", pkg, buf);
+	sf_dprintf("\tpkg=%p:%s", pkg, buf);
 	get_device_name(e, parent->package, buf);
-	dprintf(" parent=%p:%s", parent, buf);
+	sf_dprintf(" parent=%p:%s", parent, buf);
 #endif
 	inst = new_and_open(e, pkg, "", "", &parent, NULL);
 #ifdef DEBUG
 	get_device_name(e, inst->package, buf);
-	dprintf(" inst=%p:%s instparent=%p\n", inst, buf, inst->parent);
+	sf_dprintf(" inst=%p:%s instparent=%p\n", inst, buf, inst->parent);
 #endif
 
 	return inst;

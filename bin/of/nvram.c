@@ -363,7 +363,7 @@ machine_init_args(Environ *e, int argc, char *argv[])
 	int i;
 
 	if (argc != 0)
-	    dprintf("machine_init_args: argc %d, argv %p\n", argc, argv);
+	    sf_dprintf("machine_init_args: argc %d, argv %p\n", argc, argv);
 
 	if (e->options->props == NULL)
 		return E_INIT_ERROR;

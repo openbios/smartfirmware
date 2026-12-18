@@ -354,43 +354,43 @@ dump_regs(Environ *e, Self *s)
 {
 	int i;
 
-	dprintf("regs:");
+	sf_dprintf("regs:");
 
 	for (i = 0; i < 0x8; i += 1)
-		dprintf(" %02x:%02x", i, IO_READ1(s, i));
+		sf_dprintf(" %02x:%02x", i, IO_READ1(s, i));
 
-	dprintf("\n     ");
+	sf_dprintf("\n     ");
 
 	for (; i < 0x10; i += 1)
-		dprintf(" %02x:%02x", i, IO_READ1(s, i));
+		sf_dprintf(" %02x:%02x", i, IO_READ1(s, i));
 
-	dprintf("\n     ");
+	sf_dprintf("\n     ");
 	CSR_READ(s, 88);
 
 	for (; i < 0x18; i += 2)
-		dprintf(" %02x:%04x", i, IO_READ(s, i));
+		sf_dprintf(" %02x:%04x", i, IO_READ(s, i));
 
-	dprintf("\nCSRs:");
+	sf_dprintf("\nCSRs:");
 
 	for (i = 0; i < 128; i++)
 	{
 		if (i && (i % 8) == 0)
-			dprintf("\n     ");
+			sf_dprintf("\n     ");
 
-		dprintf(" %3d:%04x", i, CSR_READ(s, i));
+		sf_dprintf(" %3d:%04x", i, CSR_READ(s, i));
 	}
 
-	dprintf("\nBCRs:");
+	sf_dprintf("\nBCRs:");
 
 	for (i = 0; i < 64; i++)
 	{
 		if (i && (i % 8) == 0)
-			dprintf("\n     ");
+			sf_dprintf("\n     ");
 
-		dprintf(" %2d:%04x", i, BCR_READ(s, i));
+		sf_dprintf(" %2d:%04x", i, BCR_READ(s, i));
 	}
 
-	dprintf("\n");
+	sf_dprintf("\n");
 }
 #else
 #	define dump_regs(e, s)	/* e, s */

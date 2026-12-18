@@ -88,7 +88,7 @@ uInt g_machine_memory_offset = 0;
    - probably won't need to be modified much
  */
 void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	va_list args;
 	static Byte buf[2048], buf2[2048];
@@ -157,7 +157,7 @@ machine_reset_all(Environ *e)
 void
 machine_led_write(Environ *e, Int n)
 {
-	dprintf("LED=%d\n", n);
+	sf_dprintf("LED=%d\n", n);
 }
 
 
@@ -371,7 +371,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p << BYTE_SIZE;
 #else
@@ -380,7 +380,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p++ << BYTE_SIZE;
 		n |= *p++ << (BYTE_SIZE * 2);
@@ -410,7 +410,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p = (value >> BYTE_SIZE) & BYTE_MASK;
 #else
@@ -419,7 +419,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p++ = (value >> BYTE_SIZE) & BYTE_MASK;
 		*p++ = (value >> (BYTE_SIZE * 2)) & BYTE_MASK;

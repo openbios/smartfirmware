@@ -42,10 +42,10 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <stdarg.h>
+#include <errno.h>
 #include "zlib.h"
-
-extern int errno;
 
 int
 main(int argc, const char **argv)
@@ -94,7 +94,7 @@ main(int argc, const char **argv)
 
 	if (source == NULL || dest == NULL)
 	{
-		fprintf(stderr, "cannot malloc 0x%X bytes\n", sourcelen);
+		fprintf(stderr, "cannot malloc 0x%lX bytes\n", (unsigned long)sourcelen);
 		return -4;
 	}
 
@@ -132,8 +132,8 @@ main(int argc, const char **argv)
 		return 0;
 	}
 
-	printf("unsigned long gz_orig_length = 0x%X;\n", sourcelen);
-	printf("unsigned long gz_length = 0x%X;\n", destlen);
+	printf("unsigned long gz_orig_length = 0x%lX;\n", (unsigned long)sourcelen);
+	printf("unsigned long gz_length = 0x%lX;\n", (unsigned long)destlen);
 	printf("unsigned char gz_image[] = {");
 
 	for (i = 0; i < destlen; i++)

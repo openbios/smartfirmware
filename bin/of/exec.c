@@ -870,7 +870,7 @@ fcode_branch(Environ *e, Int o)
 static void
 push_pointer(Environ *e, Byte *addr, Bool fcode32)
 {
-#if defined SF_64BIT && !defined LITTLE_ENDIAN
+#if defined SF_64BIT && !defined SF_LITTLE_ENDIAN
 	/* need to point to the LSB Quadlet for Fcode32 compliance
 	   - addr should already be correct for little-endian systems
 	 */
@@ -1114,7 +1114,7 @@ do_eval(Environ *e, Entry *code, Bool imm)
 		/* no-op for tokenizing - should never get here */
 	default:
 	#ifdef DEBUG
-		dprintf("do_eval: code=%p illegal type=%d\n", code,
+		sf_dprintf("do_eval: code=%p illegal type=%d\n", code,
 				code ? code->type : -1);
 		display_rstack(e);
 		display_stack(e);

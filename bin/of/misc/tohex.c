@@ -43,8 +43,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
-
-extern int errno;
+#include <errno.h>
 
 int
 main(int argc, const char *argv[])
@@ -81,7 +80,7 @@ main(int argc, const char *argv[])
 
 	if (source == NULL)
 	{
-		fprintf(stderr, "cannot malloc 0x%X bytes\n", sourcelen);
+		fprintf(stderr, "cannot malloc 0x%lX bytes\n", (unsigned long)sourcelen);
 		return -4;
 	}
 

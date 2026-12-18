@@ -71,22 +71,22 @@ dump_ppb_registers(Environ *e, Pci_device_info *devinfo)
 	int j = 0;
 	Int val;
 
-	dprintf("PPB register dump:\n");
+	sf_dprintf("PPB register dump:\n");
 
 	for (i = 0; i < 0xFF; i += 4)
 	{
 		val = config_read(devinfo, i);
-		dprintf("  %#02X: %#08X", i, val);
+		sf_dprintf("  %#02X: %#08X", i, val);
 
 		if (j++ > 2)
 		{
-			dprintf("\n");
+			sf_dprintf("\n");
 			j = 0;
 		}
 	}
 
 	if (j)
-		dprintf("\n");
+		sf_dprintf("\n");
 }
 
 #endif /* DEBUG */

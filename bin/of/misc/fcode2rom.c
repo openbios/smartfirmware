@@ -46,6 +46,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/types.h>
+#include <unistd.h>
 
 #define X86_IMAGE		0
 #define FCODE_IMAGE		1
@@ -379,7 +380,8 @@ dump_image(const char *fname, int imagetype, int lastimage)
 	if (buf == NULL)
 	{
 		fclose(fp);
-		fprintf(stderr, "cannot allocate %d bytes for file %s\n", len, fname);
+		fprintf(stderr, "cannot allocate %lu bytes for file %s\n",
+				(unsigned long)len, fname);
 		return;
 	}
 	

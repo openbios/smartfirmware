@@ -702,7 +702,7 @@ pio_read(Self *s, Int src, uByte *dst, Int len)
 				ED_NOVELL_DATA, &val, 2);
 		DPRINTF(("x%04X", val));
 
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*dst++ = val & 0xFF;
 		*dst++ = val >> 8;
 #else
@@ -748,7 +748,7 @@ pio_write(Self *s, uByte *src, Int dst, Int len)
 
 	while ((len -= 2) >= 0)
 	{
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		val = *src++;
 		val |= *src++ << 8;
 #else
@@ -779,15 +779,15 @@ read_mac_addr(Environ *e, Package *pkg, Self *s)
 	pio_read(s, 0, romdata, 16);
 
 #ifdef DEBUG
-	dprintf("read_mac_addr: 0");
+	sf_dprintf("read_mac_addr: 0");
 
 	for (i = 0; i < 16; i++)
-		dprintf("x%02x", romdata[i]);
+		sf_dprintf("x%02x", romdata[i]);
 
-	dprintf("\n");
+	sf_dprintf("\n");
 #endif
 
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 	for (i = 0; i < MAC_ADDR; i++)
 		s->mac_addr[i] = romdata[i * 2];
 #else
@@ -886,13 +886,13 @@ C(f_ne2000_open)			/* open (-- okay?) */
 
 #ifdef DEBUG
 	inb(s, ED_P0_CR, b);
-	dprintf("ne2000_read: CR=%#x\n", b);
+	sf_dprintf("ne2000_read: CR=%#x\n", b);
 	inb(s, ED_P0_ISR, b);
-	dprintf("ne2000_read: ISR=%#x\n", b);
+	sf_dprintf("ne2000_read: ISR=%#x\n", b);
 	inb(s, ED_P0_RCR, b);
-	dprintf("ne2000_read: RCR=%#x\n", b);
+	sf_dprintf("ne2000_read: RCR=%#x\n", b);
 	inb(s, ED_P0_DCR, b);
-	dprintf("ne2000_read: DCR=%#x\n", b);
+	sf_dprintf("ne2000_read: DCR=%#x\n", b);
 #endif
 
 	/* reset the chip */
@@ -904,7 +904,7 @@ C(f_ne2000_open)			/* open (-- okay?) */
 	outb(s, ED_P0_RCR, ED_RCR_MON);		/* no packets in memory for now */
 
 	/* 16-bit wide xfers in local-host order */
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 	outb(s, ED_P0_DCR, ED_DCR_FT1 | ED_DCR_WTS | ED_DCR_LS);
 #else
 	outb(s, ED_P0_DCR, ED_DCR_FT1 | ED_DCR_WTS | ED_DCR_LS | ED_DCR_BOS);

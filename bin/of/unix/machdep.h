@@ -48,23 +48,8 @@
 
 /* macros which control the switching on of certain features: */
 
-/* If your machine is little-endian, and system header files do not define
-   this macro, it MUST be defined here (or in the Makefile).  The default
-   is big-endian, such as MC680x0 */
-/*#define LITTLE_ENDIAN*/		/* little-endian byte-ordering, such as i386 */
-
-/* attempt to automatically define LITTLE_ENDIAN for systems we know about */
-#ifndef LITTLE_ENDIAN
-
-#if defined(i386) || defined(__i386__)
-#define LITTLE_ENDIAN
-#endif
-
-#if (defined(mips) || defined(__mips__)) && defined(__OpenBSD__)
-#define LITTLE_ENDIAN
-#endif
-
-#endif /* !LITTLE_ENDIAN */
+/* The host's byte order is detected in ../sfendian.h.  To override it,
+   define SF_LITTLE_ENDIAN or SF_BIG_ENDIAN here or in the Makefile. */
 
 
 /* define the __LONGLONG macro if your compiler supports 64-bit integers */
@@ -259,9 +244,11 @@ typedef uLong uOctlet;		/* Forth octlet - two Quadlets, or 64-bits */
 #endif
 
 
-/* NetBSD/OpenBSD do not define unix, and we need it for STANDALONE */
+/* NetBSD/OpenBSD, macOS, and Linux/BSD compilers in strict ISO mode do not
+   define unix, and we need it for STANDALONE */
 #ifdef STANDALONE
-#	if (defined __NetBSD__ || defined __OpenBSD__) && !defined unix
+#	if !defined unix && (defined __unix__ || defined __unix || \
+		defined __APPLE__ || defined __NetBSD__ || defined __OpenBSD__)
 #		define unix
 #	endif
 #endif
