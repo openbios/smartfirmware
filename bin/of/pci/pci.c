@@ -494,7 +494,7 @@ C(f_pci_encode_unit)	/* encode-unit (phys.lo phys.mid phys.hi -- str len) */
 }
 
 
-#ifdef BIG_ENDIAN
+#ifdef SF_BIG_ENDIAN
 
 /* need to override the default reg read/write words for Fcode so that they
    perform the necessary byte-swapping for words and longs so they appear
@@ -545,7 +545,7 @@ pci_interp_fcode(Environ *e, Byte *fcode)
 {
 	Retcode ret;
 
-#ifdef BIG_ENDIAN
+#ifdef SF_BIG_ENDIAN
 /*	Entry *rwget_sav, *rlget_sav, *rwset_sav, *rlset_sav; */
 	int rwget_sav, rlget_sav, rwset_sav, rlset_sav;
 
@@ -561,7 +561,7 @@ pci_interp_fcode(Environ *e, Byte *fcode)
 
 	ret = interp_fcode(e, fcode, MAGIC_FNEXT);
 
-#ifdef BIG_ENDIAN
+#ifdef SF_BIG_ENDIAN
 	e->fcodes[0x232] = rwget_sav;
 	e->fcodes[0x233] = rwset_sav;
 	e->fcodes[0x234] = rlget_sav;
@@ -2812,7 +2812,7 @@ Initentry pci_methods[] =
 	{ "special-!", f_pci_special_set, INVALID_FCODE, F_NONE, T_FUNC
 			HELP("(data bus# --) send PCI special cycle") },
 
-#ifdef BIG_ENDIAN
+#ifdef SF_BIG_ENDIAN
 	{ "pci-rw@", f_pci_rwget, INVALID_FCODE, F_NONE, T_FUNC
 			HELP("(waddr -- w) read and byte-swap PCI doublet reg") },
 	{ "pci-rw!", f_pci_rwset, INVALID_FCODE, F_NONE, T_FUNC
@@ -2855,7 +2855,7 @@ CC(install_pci)
 
 	ret = init_entries(e, pkg->dict, pci_methods);
 
-#ifdef BIG_ENDIAN
+#ifdef SF_BIG_ENDIAN
 	if (ret != NO_ERROR)
 		return ret;
 
@@ -2863,7 +2863,7 @@ CC(install_pci)
 	rwset_xtok = find_table(pkg->dict, "pci-rw!", CSTR);
 	rlget_xtok = find_table(pkg->dict, "pci-rl@", CSTR);
 	rlset_xtok = find_table(pkg->dict, "pci-rl!", CSTR);
-#endif /* BIG_ENDIAN */
+#endif /* SF_BIG_ENDIAN */
 
 	e->currpkg = pkg;
 	return ret;

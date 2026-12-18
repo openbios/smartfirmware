@@ -318,12 +318,12 @@ read_mac_addr(Environ *e, Package *pkg, Self *s, Pci_device_info *devinfo)
 
 			for (i = 0; i < 128; i += 16)
 			{
-				dprintf("SROM[%03d..%03d] = ", i, i + 15);
+				sf_dprintf("SROM[%03d..%03d] = ", i, i + 15);
 
 				for (j = 0; j < 16; j++)
-					dprintf("%02x ", rom[i + j]);
+					sf_dprintf("%02x ", rom[i + j]);
 
-				dprintf("\n");
+				sf_dprintf("\n");
 			}
 		}
 #endif

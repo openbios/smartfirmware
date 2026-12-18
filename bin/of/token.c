@@ -57,7 +57,7 @@ read_file(Environ *e, const char *file, Byte **ebuf, Int *elen)
 	Int len;
 	Byte *buf;
 	
-	fp = fopen(file, "rb+");
+	fp = fopen(file, "rb");
 	
 	if (fp == NULL)
 		return E_NO_FILE;

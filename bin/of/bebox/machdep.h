@@ -49,7 +49,7 @@
 /* If your machine is little-endian, and system header files do not define
    this macro, it MUST be defined here (or in the Makefile).  The default
    is big-endian, such as MC680x0 */
-/*#define LITTLE_ENDIAN*/		/* little-endian byte-ordering, such as i386 */
+/*#define SF_LITTLE_ENDIAN*/		/* little-endian byte-ordering, such as i386 */
 
 /* define the __LONGLONG macro if your compiler supports "long long"
    or some other type of 64-bit integers */

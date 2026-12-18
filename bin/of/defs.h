@@ -46,6 +46,7 @@
 #include "ctype.h"
 
 #include "machdep.h"
+#include "sfendian.h"
 #include "errs.h"
 
 #define SMARTFIRMWARE_REV	"1.2"
@@ -818,12 +819,12 @@ extern uShort swap2(uShort v);
 extern uInt swap4(uInt v);
 
 #ifndef LE2
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 #	define LE2(v)		((uShort)v)
 #	define LE4(v)		((uInt)v)
 #	define BE2(v)		swap2(v)
 #	define BE4(v)		swap4(v)
-#else /* BIG_ENDIAN */
+#else /* SF_BIG_ENDIAN */
 #	define LE2(v)		swap2(v)
 #	define LE4(v)		swap4(v)
 #	define BE2(v)		((uShort)v)
@@ -946,7 +947,7 @@ extern Bool check_password(Environ *e);
 
 /* misc machine-dependent stuff */
 extern int machine_callback(Environ *e, Callback *func, Cell *array);
-extern void dprintf(const char *fmt, ...);	/* for debugging, if necessary */
+extern void sf_dprintf(const char *fmt, ...);	/* for debugging, if necessary */
 
 /* handy micro-second sleep routine for convenience of C drivers */
 extern void u_sleep(uInt ms);
@@ -997,7 +998,7 @@ extern Retcode alloc_info(Allocator *a, Allocator_block **bptr, uInt addr[],
    machdep.h to override this as well */
 #ifndef DPRINTF
 #	ifdef DEBUG
-#		define DPRINTF(args) dprintf args
+#		define DPRINTF(args) sf_dprintf args
 #	else
 #		define DPRINTF(args)
 #	endif

@@ -13,5 +13,9 @@ tohex: tohex.c
 xpm2bin: xpm2bin.c
 pad: pad.c
 
+# not in ALL: needs the host's zlib
+zbuild: zbuild.c
+	$(CC) $(CFLAGS) -o $@ zbuild.c -lz
+
 clean:
-	rm -f $(ALL)
+	rm -f $(ALL) zbuild

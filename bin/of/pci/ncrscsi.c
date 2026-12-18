@@ -368,11 +368,11 @@ typedef struct self Self;
 static void
 dumpregs(Environ *e, Self *s)
 {
-	dprintf(
+	sf_dprintf(
 		"\tscntl0..3=%#x.%x.%x.%x socl=%#x sbcl=%#x sidl=%#x sbdl=%#x\n",
 			s->reg->scntl0, s->reg->scntl1, s->reg->scntl2, s->reg->scntl3,
 			s->reg->socl, s->reg->sbcl, s->reg->sidl, s->reg->sbdl);
-	dprintf("\tdstat=%#x sstat0..2=%#x.%x.%x istat=%#x sist=%#x\n",
+	sf_dprintf("\tdstat=%#x sstat0..2=%#x.%x.%x istat=%#x sist=%#x\n",
 			s->reg->dstat, s->reg->sstat0, s->reg->sstat1, s->reg->sstat2,
 			s->reg->istat, s->reg->sist);
 }
@@ -542,7 +542,7 @@ do_phase(Environ *e, Self *s)
 #ifdef DEBUG
 		if (sbcl != prev)
 		{
-			dprintf("do_phase: %s: SBCL=%#x\n", phase[sbcl & PHASE], sbcl);
+			sf_dprintf("do_phase: %s: SBCL=%#x\n", phase[sbcl & PHASE], sbcl);
 			prev = sbcl;
 		}
 #endif

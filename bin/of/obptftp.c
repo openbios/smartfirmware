@@ -45,7 +45,7 @@
 #include "defs.h"
 
 #undef DPRINTF
-#define DPRINTF(args) if (g_e->debug) dprintf args
+#define DPRINTF(args) if (g_e->debug) sf_dprintf args
 #define MORE_DEBUG
 
 #ifndef __GNUC__
@@ -345,20 +345,20 @@ dump_packet(Environ *e, uByte *packet, uInt len)
 	if (!e->debug)
 		return;
 	
-	dprintf("dump_packet mac=%p ip=%p udp=%p len=%u\n",
+	sf_dprintf("dump_packet mac=%p ip=%p udp=%p len=%u\n",
 			mac, ip, udp, len);
 	
 	if (len < MAC_HEADER_SIZE)
 		return;
 
 	len -= MAC_HEADER_SIZE;
-	dprintf("mac dest-addr: %#x.%x.%x.%x.%x.%x\n",
+	sf_dprintf("mac dest-addr: %#x.%x.%x.%x.%x.%x\n",
 		mac->dest_addr[0], mac->dest_addr[1], mac->dest_addr[2],
 		mac->dest_addr[3], mac->dest_addr[4], mac->dest_addr[5]);
-	dprintf("mac scr-addr: %#x.%x.%x.%x.%x.%x\n",
+	sf_dprintf("mac scr-addr: %#x.%x.%x.%x.%x.%x\n",
 		mac->src_addr[0], mac->src_addr[1], mac->src_addr[2],
 		mac->src_addr[3], mac->src_addr[4], mac->src_addr[5]);
-	dprintf("mac packet-type: %#x.%x\n",
+	sf_dprintf("mac packet-type: %#x.%x\n",
 		mac->pkt_type[0], mac->pkt_type[1]);
 	
 	if ((mac->pkt_type[0] == MAC_ARP1 && mac->pkt_type[1] == MAC_ARP2) ||
@@ -371,22 +371,22 @@ dump_packet(Environ *e, uByte *packet, uInt len)
 			return;
 		
 		len -= ARP_PACKET_SIZE;
-		dprintf("ARP hardware = %#x.%x\n",
+		sf_dprintf("ARP hardware = %#x.%x\n",
 				arp->hardware[0], arp->hardware[1]);
-		dprintf("ARP protocol = %#x.%x\n",
+		sf_dprintf("ARP protocol = %#x.%x\n",
 				arp->protocol[0], arp->protocol[1]);
-		dprintf("ARP hardware_len=%u protocol_len=%u\n",
+		sf_dprintf("ARP hardware_len=%u protocol_len=%u\n",
 				arp->hardware_len, arp->protocol_len);
-		dprintf("ARP op = %#x.%x\n", arp->op[0], arp->op[1]);
-		dprintf("ARP scr_mac: %#x.%x.%x.%x.%x.%x\n",
+		sf_dprintf("ARP op = %#x.%x\n", arp->op[0], arp->op[1]);
+		sf_dprintf("ARP scr_mac: %#x.%x.%x.%x.%x.%x\n",
 			arp->src_mac[0], arp->src_mac[1], arp->src_mac[2],
 			arp->src_mac[3], arp->src_mac[4], arp->src_mac[5]);
-		dprintf("ARP src_ip = %u.%u.%u.%u\n", arp->src_ip[0],
+		sf_dprintf("ARP src_ip = %u.%u.%u.%u\n", arp->src_ip[0],
 				arp->src_ip[1], arp->src_ip[2], arp->src_ip[3]);
-		dprintf("ARP target_mac: %#x.%x.%x.%x.%x.%x\n",
+		sf_dprintf("ARP target_mac: %#x.%x.%x.%x.%x.%x\n",
 			arp->target_mac[0], arp->target_mac[1], arp->target_mac[2],
 			arp->target_mac[3], arp->target_mac[4], arp->target_mac[5]);
-		dprintf("ARP target_ip = %u.%u.%u.%u\n", arp->target_ip[0],
+		sf_dprintf("ARP target_ip = %u.%u.%u.%u\n", arp->target_ip[0],
 				arp->target_ip[1], arp->target_ip[2], arp->target_ip[3]);
 		return;
 	}
@@ -395,18 +395,18 @@ dump_packet(Environ *e, uByte *packet, uInt len)
 		return;
 
 	len -= IP_HEADER_SIZE;
-	dprintf("IP version/header = %#x\n", ip->vers_hdr);
-	dprintf("IP service type = %u\n", ip->service_type);
-	dprintf("IP len = %#x.%x\n", ip->len[0], ip->len[1]);
-	dprintf("IP ID = %#x.%x\n", ip->id[0], ip->id[1]);
-	dprintf("IP flag/offset = %#x.%x\n",
+	sf_dprintf("IP version/header = %#x\n", ip->vers_hdr);
+	sf_dprintf("IP service type = %u\n", ip->service_type);
+	sf_dprintf("IP len = %#x.%x\n", ip->len[0], ip->len[1]);
+	sf_dprintf("IP ID = %#x.%x\n", ip->id[0], ip->id[1]);
+	sf_dprintf("IP flag/offset = %#x.%x\n",
 			ip->flag_offset[0], ip->flag_offset[1]);
-	dprintf("IP time = %u\n", ip->time);
-	dprintf("IP protocol = %u\n", ip->protocol);
-	dprintf("IP checksum = %#x.%x\n", ip->checksum[0], ip->checksum[1]);
-	dprintf("IP src-addr = %u.%u.%u.%u\n", ip->src_addr[0],
+	sf_dprintf("IP time = %u\n", ip->time);
+	sf_dprintf("IP protocol = %u\n", ip->protocol);
+	sf_dprintf("IP checksum = %#x.%x\n", ip->checksum[0], ip->checksum[1]);
+	sf_dprintf("IP src-addr = %u.%u.%u.%u\n", ip->src_addr[0],
 			ip->src_addr[1], ip->src_addr[2], ip->src_addr[3]);
-	dprintf("IP dest-addr = %u.%u.%u.%u\n", ip->dest_addr[0],
+	sf_dprintf("IP dest-addr = %u.%u.%u.%u\n", ip->dest_addr[0],
 			ip->dest_addr[1], ip->dest_addr[2], ip->dest_addr[3]);
 
 	switch (ip->protocol)
@@ -416,11 +416,11 @@ dump_packet(Environ *e, uByte *packet, uInt len)
 			return;
 	
 		len -= UDP_HEADER_SIZE;
-		dprintf("UDP src port = %u.%u\n", udp->src_port[0], udp->src_port[1]);
-		dprintf("UDP dest port = %u.%u\n",
+		sf_dprintf("UDP src port = %u.%u\n", udp->src_port[0], udp->src_port[1]);
+		sf_dprintf("UDP dest port = %u.%u\n",
 				udp->dest_port[0], udp->dest_port[1]);
-		dprintf("UDP len = %#x.%x\n", udp->len[0], udp->len[1]);
-		dprintf("UDP checksum = %#x.%x\n",
+		sf_dprintf("UDP len = %#x.%x\n", udp->len[0], udp->len[1]);
+		sf_dprintf("UDP checksum = %#x.%x\n",
 				udp->checksum[0], udp->checksum[1]);
 		
 		packet += UDP_HEADER_SIZE + IP_HEADER_SIZE + MAC_HEADER_SIZE;
@@ -431,9 +431,9 @@ dump_packet(Environ *e, uByte *packet, uInt len)
 			return;
 		
 		len -= ICMP_HEADER_SIZE;
-		dprintf("ICMP type = %u\n", icmp->type);
-		dprintf("ICMP code = %u\n", icmp->code);
-		dprintf("ICMP checksum = %#x.%x\n",
+		sf_dprintf("ICMP type = %u\n", icmp->type);
+		sf_dprintf("ICMP code = %u\n", icmp->code);
+		sf_dprintf("ICMP checksum = %#x.%x\n",
 				icmp->checksum[0], icmp->checksum[1]);
 		packet += ICMP_HEADER_SIZE + IP_HEADER_SIZE + MAC_HEADER_SIZE;
 		break;
@@ -448,18 +448,18 @@ dump_packet(Environ *e, uByte *packet, uInt len)
 		
 		for (i = 0; i < len; i++)
 		{
-			dprintf("%#02x ", packet[i]);
+			sf_dprintf("%#02x ", packet[i]);
 			
 			if (l++ >= 8)
 			{
-				dprintf("\n");
+				sf_dprintf("\n");
 				l = 1;
 			}
 		}
 	}
 
 	if (l)
-		dprintf("\n");
+		sf_dprintf("\n");
 #endif
 	
 }
@@ -579,7 +579,7 @@ send_mac_pkt(Environ *e, Self *s, uByte *packet, int len, enum Pkt_type pkt)
 	hdr->pkt_type[0] = pkt_map[pkt][0];
 	hdr->pkt_type[1] = pkt_map[pkt][1];
 #ifdef MORE_DEBUG
-	if (e->debug) dprintf("send_mac_pkt: ");
+	if (e->debug) sf_dprintf("send_mac_pkt: ");
 	dump_packet(e, packet, len);
 #endif
 
@@ -1364,11 +1364,11 @@ get_bootp_reply(Environ *e, Self *s, uByte *packet)
 	#ifdef MORE_DEBUG
 		if (e->debug)
 		{
-			dprintf("get_bootp_reply: op=%d len=%d xid=%x.%x.%x.%x"
+			sf_dprintf("get_bootp_reply: op=%d len=%d xid=%x.%x.%x.%x"
 					" s->xid=%x htype=%d hlen=%d\n",
 					hdr->op, len, hdr->xid[0], hdr->xid[1], hdr->xid[2],
 					hdr->xid[3], s->xid, hdr->htype, hdr->hlen);
-			dprintf("\thdr->chaddr=%02X:%02X:%02X:%02X:%02X:%02X"
+			sf_dprintf("\thdr->chaddr=%02X:%02X:%02X:%02X:%02X:%02X"
 					" s->mac_addr=%02X:%02X:%02X:%02X:%02X:%02X\n",
 					hdr->chaddr[0], hdr->chaddr[1], hdr->chaddr[2],
 					hdr->chaddr[3], hdr->chaddr[4], hdr->chaddr[5],
@@ -1391,7 +1391,7 @@ get_bootp_reply(Environ *e, Self *s, uByte *packet)
 		uByte *p = find_dhcp(e, s, hdr, OPT_DHCP);
 		DPRINTF(("get_bootp_reply: got DHCP packet!\n"));
 	#ifdef MORE_DEBUG
-		if (e->debug) dprintf("get_bootp_reply: p=%x *p=%x state=%d\n", p,
+		if (e->debug) sf_dprintf("get_bootp_reply: p=%x *p=%x state=%d\n", p,
 				p ? *p : 0, dhcp_state);
 		if (e->debug) display_memory(e, (Byte*)hdr->options, 128);
 	#endif

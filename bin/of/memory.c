@@ -322,6 +322,22 @@ static const Initentry memory_methods[] =
 /* initialize and setup the "/memory" package, for lack of a
    better place to put it
  */
+/* Push a host address as "cells" 32-bit address cells, phys.lo first, the
+   way "reg" and "claim" expect it.  The address may need more than one cell
+   on a 64-bit host. */
+static void
+push_address(Environ *e, Byte *ptr, Int cells)
+{
+	uPtr v = (uPtr)ptr;
+	Int i;
+
+	for (i = 0; i < cells; i++)
+	{
+		PUSH(e, (uQuadlet)v);
+		v = (v >> 16) >> 16;	/* two shifts: uPtr may be only 32 bits */
+	}
+}
+
 CC(install_memory)
 {
 	Package *pkg = new_pkg_name(e->root, "memory");
@@ -347,10 +363,7 @@ CC(install_memory)
 		return ret;
 
 	/* create the "reg" property using the two g_machine_memory_* vars */
-	PUSHP(e, g_machine_memory);
-
-	for (i = 1; i < cells; i++)
-		PUSH(e, 0);
+	push_address(e, g_machine_memory, cells);
 
 	PUSH(e, g_machine_memory_size);
 
@@ -428,10 +441,7 @@ CC(install_memory)
 		return ret;
 
 	/* allocate the amount reserved for the malloc pool */
-	PUSHP(e, g_machine_memory + g_machine_memory_offset);
-	
-	for (i = 1; i < cells; i++)
-		PUSH(e, 0);
+	push_address(e, g_machine_memory + g_machine_memory_offset, cells);
 	
 	PUSH(e, g_machine_memory_used);
 	PUSH(e, 0);			/* align of 0 means use the requested memory address */

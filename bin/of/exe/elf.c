@@ -113,7 +113,7 @@ typedef uShort	Elf32_Half;	/* Unsigned medium integer */
 #define ELFDATA2MSB	2		/* Big-Endian */
 #define ELFDATANUM	3		/* number of data encode defines */
 
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 #define OUR_ELF_ENDIAN	ELFDATA2LSB
 #else
 #define OUR_ELF_ENDIAN	ELFDATA2MSB

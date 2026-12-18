@@ -41,6 +41,7 @@ char *forth =
 #include "x.h"
 ;
 
+int
 main()
 {
 	fputs(forth, stdout);

@@ -480,7 +480,7 @@ new_instance(Package *pkg)
 	char buf[STR_SIZE];
 	
 	get_device_name(g_e, pkg, buf);
-	dprintf("new_instance: pkg=%s inst=%p\n", buf, self);
+	sf_dprintf("new_instance: pkg=%s inst=%p\n", buf, self);
 #endif
 	
 	if (self == NULL)
@@ -529,7 +529,7 @@ delete_instance(Instance *self)
 		free(self->args);
 
 #ifdef DEBUG
-	dprintf("delete_instance: pkg=%s inst=%p dict=%p args=%p\n",
+	sf_dprintf("delete_instance: pkg=%s inst=%p dict=%p args=%p\n",
 			buf, self, self->dict, self->args);
 #endif
 

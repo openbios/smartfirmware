@@ -3,7 +3,7 @@
 #
 
 # build options for SmartFirmware - may also be defined in machdep.h
-# -DLITTLE_ENDIAN
+# -DSF_LITTLE_ENDIAN
 # -DFAKE_PCI
 # -DDEBUG_MALLOC
 # -DLOG_MALLOC
@@ -35,7 +35,10 @@
 # For most Unix systems
 CC= gcc
 OPTS= -DFAKE_PCI -DDEBUG_MALLOC -DLOG_MALLOC -DSTANDALONE -DSTANDALONE_GUI -DSF_64BIT -DSUN_COMPATIBILITY -D__LONGLONG="long long" -DDETAILED_HELP -Dstart=_start
-CFLAGS= -Wall -pipe -g -I.. -I../pci -I../scsi -I../fs -I../exe -I. \
+# -fno-builtin: SmartFirmware implements memset(), bzero(), strlen(), etc.
+# itself, so the compiler must not turn those calls (or loops) into calls
+# to each other or it recurses forever.
+CFLAGS= -Wall -pipe -g -fno-builtin -I.. -I../pci -I../scsi -I../fs -I../exe -I. \
 	-I/usr/X11R6/include $(OPTS) $(EXTRA)
 LFLAGS=
 LIBS= -lz -L/usr/X11R6/lib -lX11

@@ -72,6 +72,7 @@
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include "../sfendian.h"
 
 /*
  * These typedefs need to be handled better -
@@ -468,7 +469,7 @@ dump_header(Elf_Ehdr *hdr)
 
 	printf("\n");
 
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 	do_swap = (hdr->e_ident[EI_DATA] == ELFDATA2MSB);
 #else
 	do_swap = (hdr->e_ident[EI_DATA] == ELFDATA2LSB);

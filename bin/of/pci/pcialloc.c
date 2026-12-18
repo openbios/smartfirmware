@@ -131,7 +131,7 @@ pci_free_block(Pci_address_block **blocks, uInt basehi, uInt baselo,
 	{
 		uInt nbaselo = prev->baselo + prev->sizelo;
 		uInt nbasehi = prev->basehi + prev->sizehi +
-				(prev->baselo < prev->baselo);
+				(nbaselo < prev->baselo);	/* carry out of the low word */
 
 		if (b->basehi == nbasehi && b->baselo == nbaselo)
 		{

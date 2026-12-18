@@ -41,10 +41,6 @@
 
 #include "defs.h"
 
-#ifdef LITTLE_ENDIAN
-#undef LITTLE_ENDIAN
-#endif
-
 #ifdef STANDALONE_GUI
 
 #include <stdlib.h>
@@ -115,7 +111,7 @@ init_gui(int argc, char **argv)
 	/* connect to X server */
 	if ((g_display = XOpenDisplay(NULL)) == NULL)
 	{
-		dprintf("cannot connect to X server %s\n", XDisplayName(NULL));
+		sf_dprintf("cannot connect to X server %s\n", XDisplayName(NULL));
 		return NO_ERROR;
 	}
 
@@ -169,13 +165,13 @@ init_gui(int argc, char **argv)
 
 		if (XStringListToTextProperty(&window_name, 1, &window_prop) == 0)
 		{
-			dprintf("structure allocation for window_prop failed.\n");
+			sf_dprintf("structure allocation for window_prop failed.\n");
 			return E_ABORT;
 		}
 
 		if (XStringListToTextProperty(&window_name, 1, &icon_prop) == 0)
 		{
-			dprintf("structure allocation for icon_prop failed.\n");
+			sf_dprintf("structure allocation for icon_prop failed.\n");
 			return E_ABORT;
 		}
 
@@ -218,7 +214,7 @@ init_gui(int argc, char **argv)
 
 	if (!g_image)
 	{
-		dprintf("couldn't XCreateImage()\n");
+		sf_dprintf("couldn't XCreateImage()\n");
 		return E_ABORT;
 	}
 
@@ -226,7 +222,7 @@ init_gui(int argc, char **argv)
 
 	if (!imagedata)
 	{
-		dprintf("imagedata: malloc(%d) returned error; depth=%d\n",
+		sf_dprintf("imagedata: malloc(%d) returned error; depth=%d\n",
 				g_image->bytes_per_line * SCREEN_HEIGHT, depth);
 		return E_OUT_OF_MEMORY;
 	}

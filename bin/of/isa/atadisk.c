@@ -197,7 +197,7 @@ struct ataparams
 
 	u_int16_t capabilities2;	/* 50: capability flags (ATA) */
 
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 	u_int8_t __junk2;
 	u_int8_t oldpiotiming;		/* 51: old PIO timing mode */
 	u_int8_t __junk3;
@@ -226,7 +226,7 @@ struct ataparams
 	u_int16_t capacity[2];		/* 60-61: total capacity (LBA only) */
 	u_int16_t __retired4;
 
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 	u_int8_t dmamode_supp;		/* 63: multiword DMA mode supported */
 	u_int8_t dmamode_act;		/*     multiword DMA mode active */
 	u_int8_t piomode_supp;		/* 64: PIO mode supported */
@@ -292,7 +292,7 @@ struct ataparams
 /* bits are the same as cmd_set2 */
 	u_int16_t cmd_def;			/* 87: cmd/features default */
 
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 	u_int8_t udmamode_supp;		/* 88: Ultra-DMA mode supported */
 	u_int8_t udmamode_act;		/*     Ultra-DMA mode active */
 #else
@@ -359,7 +359,7 @@ read1(Self *s, uInt reg)
 
 #ifdef DEBUG
 	if (g_e->debug)
-		dprintf("read1: reg=%#x/%#x val=%#x\n", ps->reg, reg, val);
+		sf_dprintf("read1: reg=%#x/%#x val=%#x\n", ps->reg, reg, val);
 #endif
 
 	if (ret != NO_ERROR)
@@ -379,7 +379,7 @@ write1(Self *s, uInt reg, uByte b)
 
 #ifdef DEBUG
 	if (g_e->debug)
-		dprintf("write1: reg=%#x/%#x val=%#x\n", ps->reg, reg, b);
+		sf_dprintf("write1: reg=%#x/%#x val=%#x\n", ps->reg, reg, b);
 #endif
 
 	if (ret != NO_ERROR)
@@ -398,7 +398,7 @@ read2(Self *s, uInt reg)
 	
 #ifdef DEBUG
 	if (g_e->debug)
-		dprintf("Read2: reg=%#x/%#x val=%#x\n", ps->reg, reg, val);
+		sf_dprintf("Read2: reg=%#x/%#x val=%#x\n", ps->reg, reg, val);
 #endif
 
 	if (ret != NO_ERROR)
@@ -418,7 +418,7 @@ write2(Self *s, uInt reg, uShort val)
 
 #ifdef DEBUG
 	if (g_e->debug)
-		dprintf("write2: reg=%#x/%#x val=%#x\n", ps->reg, reg, val);
+		sf_dprintf("write2: reg=%#x/%#x val=%#x\n", ps->reg, reg, val);
 #endif
 
 	if (ret != NO_ERROR)

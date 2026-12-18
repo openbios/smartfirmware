@@ -36,6 +36,8 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "codegen.xpm"
 
 #define xpmdata noname
@@ -46,6 +48,7 @@ unsigned long *idx;
 unsigned long *r, *g, *b;
 int outcount = 0;
 
+void
 out(unsigned long n)
 {
 	if (outcount > 11)
@@ -54,10 +57,11 @@ out(unsigned long n)
 		putchar('\n');
 	}
 
-	printf("0x%X, ", n);
+	printf("0x%lX, ", n);
 	outcount++;
 }
 
+void
 header()
 {
 	char *str = xpmdata[0];		/* 1st string contains info */
@@ -177,6 +181,7 @@ gethex(char *s, int width)
 	return ret;
 }
 
+void
 colors()
 {
 	int i, n;
@@ -235,6 +240,7 @@ colors()
 	printf("};\n");
 }
 
+void
 pixmap()
 {
 	int i, j, k;
@@ -259,7 +265,7 @@ pixmap()
 			
 			if (k >= numcolors)
 			{
-				fprintf(stderr, "cannot find pixel 0x%X in index\n", pix);
+				fprintf(stderr, "cannot find pixel 0x%lX in index\n", pix);
 				exit(50);
 			}
 
@@ -273,6 +279,7 @@ pixmap()
 	printf("};\n");
 }
 
+int
 main()
 {
 	header();
