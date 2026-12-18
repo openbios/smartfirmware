@@ -111,7 +111,7 @@ integertostr(Integer const &i, int base)
 	    f = 0x10000000;
 	}
 	else
-	    while (f <= ((~0UL >> 1) / base))
+	    while (f <= ((((uLong)~0UL) >> 1) / base))
 	    {
 		f *= base;
 		count++;

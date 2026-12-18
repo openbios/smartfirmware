@@ -1,4 +1,4 @@
-CC = gcc
+CXX = c++
 COMPFLAGS = -O -pipe -Wall
 INCLUDES = -I../cgt
 CFLAGS = $(COMPFLAGS) $(INCLUDES)
@@ -10,7 +10,8 @@ FILES = Makefile $(HDRS) internals.h \
 	memtest.cc test.c
 LIB = libgcmalloc.a
 LIBS = ../cgt/libcgt.a
-TARGET = /cgt
+CGTDIR = /cgt
+TARGET = $(CGTDIR)
 
 all:	$(LIB) $(HDRS) memtest tst
 
@@ -24,10 +25,10 @@ $(LIB):	$(OBJS)
 	ranlib $(LIB)
 
 tst:	test.o $(LIB)
-	$(CC) $(CFLAGS) -o tst test.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o tst test.o $(LIB) $(LIBS)
 
 memtest:	memtest.o $(LIB)
-	$(CC) $(CFLAGS) -o memtest memtest.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o memtest memtest.o $(LIB) $(LIBS)
 
 gcmalloc.o:	gcmalloc.cc gcmalloc.h internals.h
 gcsnap.o:	gcsnap.cc gcmalloc.h internals.h
@@ -42,7 +43,7 @@ clean:
 .SUFFIXES:	.cc .o
 
 .cc.o:
-	$(CC) -c $(CFLAGS) $<
+	$(CXX) -c $(CFLAGS) $<
 
 tar:
 	tar -cf - $(FILES) | compress -b14 >gcmalloc.tar.Z

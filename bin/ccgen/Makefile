@@ -1,15 +1,18 @@
-CC = gcc
+CXX = c++
+CGTDIR = /cgt
 
 .SUFFIXES:	.cc .o
 
 .cc.o:
-	$(CC) $(CFLAGS) -c $<
+	$(CXX) $(CFLAGS) -c $<
+
+all:	ccgen
 
 ccgen:	ccgen.o
-	$(CC) $(CFLAGS) -o ccgen ccgen.o
+	$(CXX) $(CFLAGS) -o ccgen ccgen.o
 
 export:	ccgen
-	cp ccgen /cgt/bin
+	cp ccgen $(CGTDIR)/bin
 
 clean:
 	rm -f *.o ccgen

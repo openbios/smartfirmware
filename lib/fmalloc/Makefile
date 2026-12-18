@@ -1,13 +1,16 @@
-CC = gcc
+CXX = c++
 COMPFLAGS = -O -pipe -Wall
 INCLUDES = -I. -I../cgt
 CFLAGS = $(COMPFLAGS) $(INCLUDES)
 LIB = libfmalloc.a
-TARGET = /cgt
+CGTDIR = /cgt
+TARGET = $(CGTDIR)
 
 OBJS = fmalloc.o
 HDRS =
 FILES = Makefile fmalloc.cc
+
+all:	$(LIB)
 
 $(LIB):	$(OBJS)
 	rm -f $(LIB)
@@ -33,4 +36,4 @@ tarall:
 .SUFFIXES:	.cc .o
 
 .cc.o:
-	$(CC) -c $(CFLAGS) $<
+	$(CXX) -c $(CFLAGS) $<

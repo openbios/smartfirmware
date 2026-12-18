@@ -113,7 +113,7 @@ pathopen(char *path, char const *file, char const *mode)
     if (path == NULL)
 	path = CURRENT_DIR;
 
-    if (file == NULL || file == '\0')
+    if (file == NULL || *file == '\0')
 	return NULL;
 
     if (mode == NULL)

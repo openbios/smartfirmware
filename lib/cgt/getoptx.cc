@@ -47,7 +47,7 @@
 #include <hashtable.h>
 #include "getoptx.h"
 
-#if !defined(_DJGPP_SOURCE) && !defined(unix) && !defined(OSX_SOURCE)
+#if !defined(_DJGPP_SOURCE) && !defined(unix) && !defined(__unix__) && !defined(__APPLE__) && !defined(OSX_SOURCE)
 int optind = 0;
 char *optarg = NULL;
 #endif

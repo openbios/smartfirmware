@@ -44,6 +44,7 @@
 #define __STDLIBX_H_
 
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 #include <memory.h>
 
@@ -58,10 +59,12 @@ typedef char Char;
 typedef unsigned char uChar;
 typedef short Short;
 typedef unsigned short uShort;
-typedef long Int;
-typedef unsigned long uInt;
-typedef long Long;
-typedef unsigned long uLong;
+/* This code (BITSPERLONG, the Integer and Float classes) assumes Int and
+   Long are exactly 32 bits wide, whatever the host's long is. */
+typedef int32_t Int;
+typedef uint32_t uInt;
+typedef int32_t Long;
+typedef uint32_t uLong;
 
 #define BITSPERLONG	32
 #define LONGMSB		(1UL << (BITSPERLONG - 1))

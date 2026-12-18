@@ -46,6 +46,7 @@
 #define BINARY  23
 #define POINTERS (LINEAR > BINARY ? LINEAR : BINARY)
 
+int
 main(int argc, const char *argv[], const char *environ[])
 {
     int i, j;

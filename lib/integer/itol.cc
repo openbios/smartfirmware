@@ -81,25 +81,25 @@ integertol(Integer const &i, long &res)
     	if (i.isNeg())
 	    extra = mask;
 
-	res = i.get(0) | extra;
+	res = (Long)(i.get(0) | extra);	// sign-extend if long is wider
 	return TRUE;
     }
 
     if (bits == LBITS)
     {
-    	res = i.get(0);
+    	res = (Long)i.get(0);
 	return TRUE;
     }
 
     // truncate
-    res = i.get(0);
+    res = (Long)i.get(0);
 
     // ensure that extra bits match the sign bit
     uLong mask = ULMASK;
     uLong extra = 0UL;
 
     if (i.isNeg())
-	extra = ~0UL;
+	extra = ((uLong)~0UL);
 
     if ((i.get(0) & mask) != (extra & mask))
 	return FALSE;

@@ -1,4 +1,4 @@
-CC = gcc
+CXX = c++
 COMPFLAGS = -O -pipe -Wall
 INCLUDES = -I.
 CFLAGS = $(COMPFLAGS) $(INCLUDES)
@@ -38,7 +38,7 @@ getoptx.o:	getoptx.h getoptx.cc stdlibx.h stringx.h
 .SUFFIXES:	.cc .o
 
 .cc.o:
-	$(CC) $(CFLAGS) -c $<
+	$(CXX) $(CFLAGS) -c $<
 
 clean:
 	rm -f *.o *.a

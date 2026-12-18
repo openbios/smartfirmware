@@ -41,11 +41,16 @@
 
 #include "floatc.h"
 
-#ifndef BYTE_ORDER_LITTLE_ENDIAN
-#  if defined(_DJGPP_SOURCE) || defined(MSDOS)
+#if !defined(BYTE_ORDER_LITTLE_ENDIAN) && !defined(BYTE_ORDER_BIG_ENDIAN)
+#  if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__)
+#    if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#      define BYTE_ORDER_LITTLE_ENDIAN
+#    endif
+#  elif defined(_DJGPP_SOURCE) || defined(MSDOS) || defined(_WIN32) || \
+	defined(__i386__) || defined(__x86_64__) || defined(__aarch64__)
 #    define BYTE_ORDER_LITTLE_ENDIAN
 #  endif
-#endif // LITTLE_ENDIAN
+#endif // BYTE_ORDER_LITTLE_ENDIAN
 
 int x = DBL_MANT_DIG;
 

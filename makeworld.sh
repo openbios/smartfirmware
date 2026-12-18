@@ -1,60 +1,54 @@
 #!/bin/sh
+#
+# Build the CodeGen tools and libraries in place:
+#	./makeworld.sh			build everything (make all)
+#	./makeworld.sh export		build, then install under $CGTDIR
+#	./makeworld.sh clean		remove build products
+#
+# CGTDIR is the install prefix used by "export" (default /cgt).  Nothing
+# needs to be installed to build: cc-fcode links the libraries in this tree.
+# SmartFirmware itself is built separately (see README).
 
 set -e
 set -x
 
-CMD="export"
+CMD="all"
 [ -n "$1" ] && CMD="$*"
 
 CGT=`pwd`
 export CGT
 
-PROC="`uname -p`"
-export PROC
+CGTDIR="${CGTDIR:-/cgt}"
+export CGTDIR
 
-if [ ! -d /cgt ]; then
-    mkdir /cgt
-fi
+MAKE="${MAKE:-make}"
 
-if [ ! -d /cgt/bin ]; then
-    mkdir /cgt/bin
-fi
+case "$CMD" in
+export*)
+    mkdir -p "$CGTDIR/bin" "$CGTDIR/lib" "$CGTDIR/include"
+    ;;
+esac
 
-if [ ! -d /cgt/lib ]; then
-    mkdir /cgt/lib
-fi
+# Libraries that assume 32-bit pointers (malloc replacements and AOA's
+# garbage collector); nothing else needs them, so a failure is not fatal.
+optional() {
+    (cd "$1"; $MAKE CGTDIR="$CGTDIR" $CMD) ||
+	echo "makeworld: WARNING: $1 failed to build (32-bit only?)" >&2
+}
 
-if [ ! -d /cgt/include ]; then
-    mkdir /cgt/include
-fi
+(cd bin/ccgen; $MAKE CGTDIR="$CGTDIR" $CMD)
+(cd lib/cgt; $MAKE CGTDIR="$CGTDIR" $CMD)
+(cd lib/integer; $MAKE CGTDIR="$CGTDIR" $CMD)
+(cd lib/floatc; $MAKE CGTDIR="$CGTDIR" $CMD)
+(cd bin/wacco; $MAKE CGTDIR="$CGTDIR" $CMD)
+(cd bin/cc; $MAKE CGTDIR="$CGTDIR" $CMD)
 
-(cd bin/ccgen; make $CMD)
+optional lib/fmalloc
+optional lib/aoa
+optional lib/wfmalloc
+optional lib/gcmalloc
+optional lib/wgmalloc
 
-if [ "$PROC" = "sparc" ]; then
-    (cd lib/cgt; make -f Makefile.sun $CMD)
-elif [ "$PROC" = "powerpc" ]; then
-    (cd lib/cgt; make -f Makefile.osx $CMD)
-else
-    (cd lib/cgt; make $CMD)
-fi
-
-(cd lib/integer; make $CMD)
-
-if [ "$PROC" = "powerpc" ]; then
-	rm -f lib/aoa/Makefile; ln -s makefile.osx lib/aoa/Makefile
-else
-	rm -f lib/aoa/Makefile; ln -s makefile.fbsd lib/aoa/Makefile
-fi
-
-(cd lib/floatc; make $CMD)
-(cd lib/fmalloc; make $CMD)
-(cd lib/aoa; make $CMD)
-(cd lib/wfmalloc; make $CMD)
-(cd bin/wacco; make $CMD)
-(cd bin/cc; make $CMD)
-(cd lib/gcmalloc; make $CMD)
-(cd lib/wgmalloc; make $CMD)
-
-# (cd lib/sym; make $CMD)
-# (cd lib/clib; make $CMD)
-# (cd lib/edit; make $CMD)
+# (cd lib/sym; $MAKE $CMD)
+# (cd lib/clib; $MAKE $CMD)
+# (cd lib/edit; $MAKE $CMD)

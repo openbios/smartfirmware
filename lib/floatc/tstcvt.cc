@@ -119,6 +119,7 @@ mkdp(uLong ah, uLong al)
     return Float(fcdouble, vec);
 }
 
+int
 main(int argc, char **argv)
 {
     printf("_FLOAT_MINLONGS = %d\n", _FLOAT_MINLONGS);

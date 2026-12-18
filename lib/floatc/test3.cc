@@ -84,7 +84,7 @@ boolean
 testtraphandler(enum FloatTrapType t, enum FloatOperationType optype,
 	Float const &a, Float const &b, Float &r)
 {
-    printf("Trap: type = %s, op = %s, status = 0x%02lX\n", floattraptype(t),
+    printf("Trap: type = %s, op = %s, status = 0x%02X\n", floattraptype(t),
 	    floatoperationtype(optype), a.floatclass().status());
     dumpfloat("\ta = ", a);
     dumpfloat("\tb = ", b);
@@ -226,6 +226,7 @@ floatsqrttest()
     }
 }
 
+int
 main(/*int argc, char **argv*/)
 {
     printf("_FLOAT_MINLONGS = %d\n", _FLOAT_MINLONGS);

@@ -48,6 +48,7 @@ Charbuf buffer;
 
 #define TESTLEN 200000
 
+int
 main()
 {
     printf("Testing...\n");		// make sure that printf does its malloc

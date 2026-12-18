@@ -1,15 +1,17 @@
-CC = gcc
+CXX = c++
 COMPFLAGS = -O -g -Wall
 INCLUDES = -I.
 CFLAGS = $(COMPFLAGS) $(INCLUDES)
 
 LIB = libcgt.a
-TARGET = /cgt
+CGTDIR = /cgt
+CCGEN = ../../bin/ccgen/ccgen
+TARGET = $(CGTDIR)
 
 OBJS =	stdlibx.o stdiox.o dynarray.o hashtable.o pool.o \
 	bitset.o quickset.o xprintf.o path.o getoptx.o merge.o expand.o \
 	strsplit.o strapp.o strbld.o strcmpi.o strhash.o strvec.o \
-	back386.o meminfo.o exception.o
+	backtrace.o meminfo.o exception.o
 HDRS =	stdlibx.h stdiox.h stringx.h expand.h dynarray.h hashtable.h pool.h \
 	bitset.h quickset.h pointer.h srchsort.h cachetable.h getoptx.h \
 	matrix.h backtrace.h exception.h
@@ -60,33 +62,33 @@ bsearch.o:	bsearch.cc
 exception.o:	exception.cc exception.h
 
 expand.h:	expand.g
-	ccgen <expand.g >expand.h
+	$(CCGEN) <expand.g >expand.h
 
 dynarray.h:	dynarray.g
-	ccgen <dynarray.g >dynarray.h
+	$(CCGEN) <dynarray.g >dynarray.h
 
 hashtable.h:	hashtable.g
-	ccgen <hashtable.g >hashtable.h
+	$(CCGEN) <hashtable.g >hashtable.h
 
 pool.h:		pool.g
-	ccgen <pool.g >pool.h
+	$(CCGEN) <pool.g >pool.h
 
 pointer.h:	pointer.g
-	ccgen <pointer.g >pointer.h
+	$(CCGEN) <pointer.g >pointer.h
 
 srchsort.h:	srchsort.g
-	ccgen <srchsort.g >srchsort.h
+	$(CCGEN) <srchsort.g >srchsort.h
 
 cachetable.h:	cachetable.g
-	ccgen <cachetable.g >cachetable.h
+	$(CCGEN) <cachetable.g >cachetable.h
 
 matrix.h:	matrix.g
-	ccgen <matrix.g >matrix.h
+	$(CCGEN) <matrix.g >matrix.h
 
 .SUFFIXES:	.cc .o
 
 .cc.o:
-	$(CC) $(CFLAGS) -c $<
+	$(CXX) $(CFLAGS) -c $<
 
 clean:
 	rm -f *.o *.a expand.h dynarray.h hashtable.h pool.h \

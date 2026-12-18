@@ -1,4 +1,4 @@
-CC = gcc
+CXX = c++
 COMPFLAGS = -O -pipe -Wall
 INCLUDES = -I../cgt
 CFLAGS = $(COMPFLAGS) $(INCLUDES)
@@ -8,7 +8,8 @@ HDRS =
 FILES = Makefile $(HDRS) wfmalloc.cc memtest.cc
 LIB = libwfmalloc.a
 LIBS = ../cgt/libcgt.a
-TARGET = /cgt
+CGTDIR = /cgt
+TARGET = $(CGTDIR)
 
 all:	$(LIB) $(HDRS) memtest
 
@@ -20,7 +21,7 @@ $(LIB):	$(OBJS)
 	ar r $(LIB) $(OBJS)
 
 memtest:	memtest.o $(LIB)
-	$(CC) $(CFLAGS) -o memtest memtest.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o memtest memtest.o $(LIB) $(LIBS)
 
 wfmalloc.o:	wfmalloc.cc
 gcdebug.o:	gcdebug.cc
@@ -33,7 +34,7 @@ clean:
 .SUFFIXES:	.cc .o
 
 .cc.o:
-	$(CC) -c $(CFLAGS) $<
+	$(CXX) -c $(CFLAGS) $<
 
 tar:
 	tar -cf - $(FILES) | compress -b14 >wfmalloc.tar.Z

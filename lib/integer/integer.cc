@@ -61,10 +61,10 @@ IntegerClass::Init(int bits)
     _hmask = (1UL << i) - 1;
 
     if (_hmask == 0 && bits != 1)
-    	_hmask = ~0UL;
+    	_hmask = ((uLong)~0UL);
 
     if (_hind)
-	_lmask = ~0UL;
+	_lmask = ((uLong)~0UL);
     else
 	_lmask = _hmask;
 
@@ -143,8 +143,12 @@ IntegerClass::tmp(int i)
 
     if (i >= _tempcnt)
     {
+	// Callers hold references to temps across calls that ask for
+	// higher-numbered temps, so growing the array must be rare: allocate
+	// enough for every temp index in use (0-5) on the first call.
+	int n = (i + 1 < 8) ? 8 : i + 1;
 	gic = this;
-	Integer *ntemps = new _Integer[i + 1];
+	Integer *ntemps = new _Integer[n];
 
 	if (_temps != NULL)
 	{
@@ -155,7 +159,7 @@ IntegerClass::tmp(int i)
 	}
 
 	_temps = ntemps;
-	_tempcnt = i + 1;
+	_tempcnt = n;
     }
 
     return _temps[i];
@@ -198,13 +202,17 @@ Integer::Integer(IntegerClass &ic, long x)
     if (x == 0)
 	return;
 
-    if (x < 0)
-	_vec[0] = (uLong)-x;
-    else
-	_vec[0] = (uLong)x;
+    // a host long may be wider than one uLong word (LP64), so spread its
+    // magnitude across as many words as it needs
+    unsigned long ux = (x < 0) ? 0UL - (unsigned long)x : (unsigned long)x;
 
-    if (ic.hind() == 0)
-    	_vec[0] &= ic.hmask();
+    for (int i = 0; i <= ic.hind() && ux != 0; i++)
+    {
+	_vec[i] = (uLong)ux;
+	ux = (ux >> (BITSPERLONG / 2)) >> (BITSPERLONG / 2);
+    }
+
+    _vec[ic.hind()] &= ic.hmask();
 
     if (x < 0)
 	neg();
@@ -228,7 +236,7 @@ Integer::Integer(IntegerClass &ic, char const *s, char const **end, int base)
 
     t = ic.zero();
     uLong tmp = 0UL;
-    uLong limit = ~0UL / (unsigned long)base;
+    uLong limit = ((uLong)~0UL) / (unsigned long)base;
     uLong f = 1;
     int lb = findlowestbit(base);
     int shift = (((1UL << lb) == (unsigned)base) ? lb : -1);
@@ -352,7 +360,7 @@ Integer::convert(Integer const &i)
 	_vec[i._ic->sind()] |= i._ic->sextmask();
 
 	for (; j < _ic->size(); j++)
-	    _vec[j] = ~0UL;
+	    _vec[j] = ((uLong)~0UL);
 
 	return;
     }
@@ -412,7 +420,7 @@ Integer::makemax()
     int hind = _ic->hind();
 
     for (int j = 0; j < hind; j++)
-    	_vec[j] = ~0UL;
+    	_vec[j] = ((uLong)~0UL);
 
     _vec[_ic->sind()] = 0UL;
     _vec[hind] = _ic->hmask();
@@ -544,7 +552,7 @@ Integer::mult(Integer const &i)
 
     for (int j = 0; j < bits; j++)
     {
-    	if (i._vec[j / BITSPERLONG] & (1 << (j % BITSPERLONG)))
+    	if (t->_vec[j / BITSPERLONG] & ((uLong)1 << (j % BITSPERLONG)))
 	    r.add(*this);
 
     	this->lshift(1);
@@ -565,7 +573,7 @@ Integer::umult(Integer const &i)
 
     for (int j = 0; j < bits; j++)
     {
-    	if (i._vec[j / BITSPERLONG] & (1 << (j % BITSPERLONG)))
+    	if (i._vec[j / BITSPERLONG] & ((uLong)1 << (j % BITSPERLONG)))
 	    r += p;
 
     	p <<= 1;
@@ -1294,7 +1302,7 @@ Integer::rshift(int b)
 	else if (x == hind + 1)
 	    out = hbits;
 	else 
-	    out = ~0UL;
+	    out = ((uLong)~0UL);
 	
 	int i;
 
@@ -1313,7 +1321,7 @@ Integer::rshift(int b)
 	    _vec[i++] = hbits >> b;
 
 	for (; i <= hind; i++)
-	    _vec[i] = ~0UL;
+	    _vec[i] = ((uLong)~0UL);
 
 	_vec[hind] &= hmask;
 	return out;
@@ -1326,7 +1334,7 @@ Integer::rshift(int b)
     else if (x == hind + 1)
 	out = hbits >> b;
     else 
-    	out = ~0UL;
+    	out = ((uLong)~0UL);
     
     int i;
 
@@ -1351,7 +1359,7 @@ Integer::rshift(int b)
 	_vec[i++] = hbits >> b;
 
     for (; i <= hind; i++)
-    	_vec[i] = ~0UL;
+    	_vec[i] = ((uLong)~0UL);
 
     _vec[hind] &= hmask;
     return out;

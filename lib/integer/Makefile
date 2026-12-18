@@ -1,4 +1,4 @@
-CC = gcc
+CXX = c++
 COMPFLAGS = -O -g -Wall
 INCLUDES = -I. -I../cgt
 CFLAGS = $(COMPFLAGS) $(INCLUDES)
@@ -10,7 +10,8 @@ FILES = Makefile Makefile.be LibInteger.make integer.h uinteger.h \
 	test.cc test.std
 LIB = libinteger.a
 LIBS = ../cgt/libcgt.a
-TARGET = /cgt
+CGTDIR = /cgt
+TARGET = $(CGTDIR)
 
 all:	$(LIB) $(HDRS) test
 
@@ -24,7 +25,7 @@ $(LIB):		$(OBJS)
 	ranlib $(LIB)
 
 test:	test.o $(LIB)
-	$(CC) $(CFLAGS) -o test test.o $(LIB) $(LIBS)
+	$(CXX) $(CFLAGS) -o test test.o $(LIB) $(LIBS)
 	./test >test.out 2>&1
 	diff test.out test.std
 
@@ -40,7 +41,7 @@ clean:
 .SUFFIXES:	.cc .o
 
 .cc.o:
-	$(CC) -c $(CFLAGS) $<
+	$(CXX) -c $(CFLAGS) $<
 
 tar:
 	tar -zcf integer.tgz $(FILES)

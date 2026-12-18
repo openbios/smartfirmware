@@ -50,7 +50,7 @@ dumpinteger(FILE *fp, Integer const &i, char const *comment = "",
     fprintf(fp, "%s0x", comment);
 
     for (int j = i.size() - 1; j >= 0; j--)
-    	fprintf(fp, "%08lX", i.get(j));
+    	fprintf(fp, "%08X", i.get(j));
 
     if (dec)
     	fprintf(fp, " (%s)", integertostr(i));
@@ -75,14 +75,14 @@ dumpintegerclass(FILE *fp, IntegerClass &ic, char const *comment = "",
 
     fprintf(fp, "%shind = %d\n", comment, ic.hind());
     fprintf(fp, "%shshift = %d\n", comment, ic.hshift());
-    fprintf(fp, "%shmask = 0x%lX\n", comment, ic.hmask());
+    fprintf(fp, "%shmask = 0x%X\n", comment, ic.hmask());
     fprintf(fp, "%slind = %d\n", comment, ic.lind());
     fprintf(fp, "%slshift = %d\n", comment, ic.lshift());
-    fprintf(fp, "%slmask = 0x%lX\n", comment, ic.lmask());
+    fprintf(fp, "%slmask = 0x%X\n", comment, ic.lmask());
     fprintf(fp, "%ssind = %d\n", comment, ic.sind());
     fprintf(fp, "%ssshift = %d\n", comment, ic.sshift());
-    fprintf(fp, "%ssmask = 0x%lX\n", comment, ic.smask());
-    fprintf(fp, "%ssextmask = 0x%lX\n", comment, ic.sextmask());
+    fprintf(fp, "%ssmask = 0x%X\n", comment, ic.smask());
+    fprintf(fp, "%ssextmask = 0x%X\n", comment, ic.sextmask());
 
     char buf[BUFSIZ];
     sprintf(buf, "%szero = ", comment);
@@ -321,15 +321,15 @@ shift(Integer const &a, int b)
     fprintf(stdout, "b = %d\n", b);
     uLong out = t.lshift(b);
     char buf[200];
-    sprintf(buf, "a.lshift(b) = 0x%lX, a = ", out);
+    sprintf(buf, "a.lshift(b) = 0x%X, a = ", out);
     dumpinteger(t, buf);
     t = a;
     out = t.rshift(b);
-    sprintf(buf, "a.rshift(b) = 0x%lX, a = ", out);
+    sprintf(buf, "a.rshift(b) = 0x%X, a = ", out);
     dumpinteger(t, buf);
     t = a;
     out = t.urshift(b);
-    sprintf(buf, "a.urshift(b) = 0x%lX, a = ", out);
+    sprintf(buf, "a.urshift(b) = 0x%X, a = ", out);
     dumpinteger(t, buf);
 }
 
@@ -410,28 +410,28 @@ testbitops()
     bitop(Integer(ic, zero), Integer(ic, zero));
     bitop(Integer(ic, zero), Integer(ic, 1));
     bitop(Integer(ic, zero), Integer(ic, 0x55555555));
-    bitop(Integer(ic, zero), Integer(ic, 0xAAAAAAAA));
-    bitop(Integer(ic, zero), Integer(ic, 0xFFFFFFFF));
+    bitop(Integer(ic, zero), Integer(ic, (Long)0xAAAAAAAA));
+    bitop(Integer(ic, zero), Integer(ic, (Long)0xFFFFFFFF));
     bitop(Integer(ic, 1), Integer(ic, zero));
     bitop(Integer(ic, 1), Integer(ic, 1));
     bitop(Integer(ic, 1), Integer(ic, 0x55555555));
-    bitop(Integer(ic, 1), Integer(ic, 0xAAAAAAAA));
-    bitop(Integer(ic, 1), Integer(ic, 0xFFFFFFFF));
+    bitop(Integer(ic, 1), Integer(ic, (Long)0xAAAAAAAA));
+    bitop(Integer(ic, 1), Integer(ic, (Long)0xFFFFFFFF));
     bitop(Integer(ic, 0x55555555), Integer(ic, zero));
     bitop(Integer(ic, 0x55555555), Integer(ic, 1));
     bitop(Integer(ic, 0x55555555), Integer(ic, 0x55555555));
-    bitop(Integer(ic, 0x55555555), Integer(ic, 0xAAAAAAAA));
-    bitop(Integer(ic, 0x55555555), Integer(ic, 0xFFFFFFFF));
-    bitop(Integer(ic, 0xAAAAAAAA), Integer(ic, zero));
-    bitop(Integer(ic, 0xAAAAAAAA), Integer(ic, 1));
-    bitop(Integer(ic, 0xAAAAAAAA), Integer(ic, 0x55555555));
-    bitop(Integer(ic, 0xAAAAAAAA), Integer(ic, 0xAAAAAAAA));
-    bitop(Integer(ic, 0xAAAAAAAA), Integer(ic, 0xFFFFFFFF));
-    bitop(Integer(ic, 0xFFFFFFFF), Integer(ic, zero));
-    bitop(Integer(ic, 0xFFFFFFFF), Integer(ic, 1));
-    bitop(Integer(ic, 0xFFFFFFFF), Integer(ic, 0x55555555));
-    bitop(Integer(ic, 0xFFFFFFFF), Integer(ic, 0xAAAAAAAA));
-    bitop(Integer(ic, 0xFFFFFFFF), Integer(ic, 0xFFFFFFFF));
+    bitop(Integer(ic, 0x55555555), Integer(ic, (Long)0xAAAAAAAA));
+    bitop(Integer(ic, 0x55555555), Integer(ic, (Long)0xFFFFFFFF));
+    bitop(Integer(ic, (Long)0xAAAAAAAA), Integer(ic, zero));
+    bitop(Integer(ic, (Long)0xAAAAAAAA), Integer(ic, 1));
+    bitop(Integer(ic, (Long)0xAAAAAAAA), Integer(ic, 0x55555555));
+    bitop(Integer(ic, (Long)0xAAAAAAAA), Integer(ic, (Long)0xAAAAAAAA));
+    bitop(Integer(ic, (Long)0xAAAAAAAA), Integer(ic, (Long)0xFFFFFFFF));
+    bitop(Integer(ic, (Long)0xFFFFFFFF), Integer(ic, zero));
+    bitop(Integer(ic, (Long)0xFFFFFFFF), Integer(ic, 1));
+    bitop(Integer(ic, (Long)0xFFFFFFFF), Integer(ic, 0x55555555));
+    bitop(Integer(ic, (Long)0xFFFFFFFF), Integer(ic, (Long)0xAAAAAAAA));
+    bitop(Integer(ic, (Long)0xFFFFFFFF), Integer(ic, (Long)0xFFFFFFFF));
 }
 
 void
@@ -494,6 +494,7 @@ testdefects()
     dumpinteger(x2, "- -6148867780172054528 = ");
 }
 
+int
 main(int /*argc*/, char **argv)
 {
     programfilename(argv[0]);

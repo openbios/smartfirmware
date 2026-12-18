@@ -57,10 +57,10 @@ dumpfloat(char const *label, Float const &f, FILE *file, boolean fp)
     }
 
     if (f.size() > 0)
-	fprintf(file, " 0x%08lX", f.get(f.size() - 1));
+	fprintf(file, " 0x%08X", f.get(f.size() - 1));
 
     for (int i = f.size() - 2; i >= 0; i--)
-	fprintf(file, ", 0x%08lX", f.get(i));
+	fprintf(file, ", 0x%08X", f.get(i));
 
     if (fp)				// {
     {

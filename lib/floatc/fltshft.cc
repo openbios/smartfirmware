@@ -62,10 +62,10 @@ lshift(uLong *vec, int n, int lsb, int width, int b)
     int msb = lsb + width - 1;
     int lind = lsb / BITSPERLONG;
     int loff = lsb % BITSPERLONG;
-    uLong lmask = ~0UL << loff;
+    uLong lmask = ((uLong)~0UL) << loff;
     int hind = msb / BITSPERLONG;
     int hoff = msb % BITSPERLONG;
-    uLong hmask = ~0UL >> (31 - hoff);
+    uLong hmask = ((uLong)~0UL) >> (31 - hoff);
     int x = b / BITSPERLONG;
     b %= BITSPERLONG;
     int br = 31 - b;

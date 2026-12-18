@@ -1,4 +1,4 @@
-CC = gcc
+CC = cc
 COMPFLAGS = -O -pipe -Wall
 INCLUDES = -I../cgt
 CFLAGS = $(COMPFLAGS) $(INCLUDES)
@@ -8,7 +8,8 @@ HDRS =
 FILES = Makefile $(HDRS) wgmalloc.c testmem.c
 LIB = libwgmalloc.a
 LIBS = ../cgt/libcgt.a
-TARGET = /cgt
+CGTDIR = /cgt
+TARGET = $(CGTDIR)
 
 all:	$(LIB) testmem
 #all:	$(LIB) $(HDRS) testmem testmem2

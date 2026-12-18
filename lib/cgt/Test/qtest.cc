@@ -49,6 +49,7 @@ elemcmp(void const *p1, void const *p2)
     return strcmp(*(char **)p1, *(char **)p2);
 }
 
+int
 main(int argc, char **argv)
 {
     char **vec = NULL;

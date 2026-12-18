@@ -44,7 +44,7 @@
 
 #include "floatc.h"
 
-#define ALLONES	(~0UL)
+#define ALLONES	(((uLong)~0UL))
 
 void
 Float::copyexp(Float const &f)

@@ -46,7 +46,7 @@
     extern int end;
 #else
     extern int end;
-    extern "C" { void *sbrk(size_t); }
+
 #endif
 
 void

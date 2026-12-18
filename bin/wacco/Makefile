@@ -1,8 +1,9 @@
 # Copyright (c) 1993,1995,1997,2000 by Parag Patel.  All Rights Reserved.
 
 LEX = flex
-CXX = gcc
-CC = gcc
+CXX = c++
+CC = cc
+CGTDIR = /cgt
 .SUFFIXES: .cc
 .cc.o:
 	$(CXX) $(CFLAGS) -c $<
@@ -31,11 +32,13 @@ SRCS =	README Makefile Makefile.be wacco.1 wacco.doc wacco.w \
 OBJS =	main.o sym.o parse.o scan.o build.o check.o read.o \
 	gen.o genc.o genj.o genm.o
 
+all: wacco
+
 wacco : $(OBJS) libwacco.a cgt/libcgt.a
 	$(CXX) $(CFLAGS) -o wacco $(OBJS) libwacco.a $(LIBS)
 
 export: wacco
-	cp -f wacco /cgt/bin
+	cp -f wacco $(CGTDIR)/bin
 
 cgt/libcgt.a:
 	cd cgt; $(MAKE) $(MFLAGS) COMPFLAGS="$(COMPFLAGS)"

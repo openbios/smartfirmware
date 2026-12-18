@@ -101,7 +101,7 @@ Gencode::putindent(int num)
 }
 
 void
-Gencode::doputf(char *fmt, va_list ap)
+Gencode::doputf(const char *fmt, va_list ap)
 {
 	if (fp == NULL)
 		quit("Gencode::doputf called with NULL fp");
@@ -120,7 +120,7 @@ Gencode::doputf(char *fmt, va_list ap)
 }
 
 void
-Gencode::putf(char *fmt, ...)
+Gencode::putf(const char *fmt, ...)
 {
 	va_list ap;
 	va_start(ap, fmt);
@@ -129,7 +129,7 @@ Gencode::putf(char *fmt, ...)
 }
 
 void
-Gencode::putf(int ind, char *fmt, ...)
+Gencode::putf(int ind, const char *fmt, ...)
 {
 	putindent(ind);
 	va_list ap;

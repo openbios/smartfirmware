@@ -431,6 +431,7 @@ func(int arg)
     dumpsymbols(stdout);
 }
 
+int
 main(int argc, const char *argv[])
 {
     programfilename(argv[0]);

@@ -863,12 +863,12 @@ dumpvector(char const *label, int words, uLong *vec)
     }
 
     if (label == NULL)
-	printf("{ 0x%08lX", vec[0]);
+	printf("{ 0x%08X", vec[0]);
     else
-	printf("%s = { 0x%08lX", label, vec[0]);
+	printf("%s = { 0x%08X", label, vec[0]);
 
     for (int i = 1; i < words; i++)
-    	printf(", 0x%08lX", vec[i]);
+    	printf(", 0x%08X", vec[i]);
 
     printf(" }\n");
 }
