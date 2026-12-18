@@ -47,6 +47,12 @@
 
 extern void flush_caches();
 extern void flush_tlb();
+extern Retcode add_translation(Environ *e, uInt phys, Cell virt, Cell size,
+		Int mode);
+extern Retcode make_translations(Environ *e);
+
+static void unmap_region(uPtr virt, uInt size);
+static void map_region(uPtr virt, uPtr phys, uInt size, uInt mode);
 
 #define MODE_MASK	0x00000DEC
 #define MODE_AP_MASK	0x00000C00
@@ -123,8 +129,6 @@ void
 init_virtual()
 {
 	int i;
-	static void unmap_region(uPtr virt, uInt size);
-	static void map_region(uPtr virt, uPtr phys, uInt size, uInt mode);
 	uByte *pagezero;
 	uInt *vectors;
 	extern char exception_vectors[];
@@ -854,7 +858,9 @@ mmu_init_translations(Environ *e)
 	if (ret != NO_ERROR)
 		return ret;
 
-	return make_translations(e, ((Instance *)inst)->package);
+	/* (this used to pass the mmu package too, which make_translations()
+	   in cpu-arm.c never took) */
+	return make_translations(e);
 }
 
 #define MMU_MAP_IN_DATA			0x0001

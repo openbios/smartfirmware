@@ -51,7 +51,7 @@ void __main() { }
 /* debug printf - could use varargs and vsprintf if so desired
  */
 void
-dprintf(const char *str)
+sf_dprintf(const char *str)
 {
 	sf_puts(str);
 }
@@ -81,7 +81,7 @@ printhexnum(unsigned int num)
 	buf[i] = 'x';
 	i--;
 	buf[i] = '0';
-	dprintf(&buf[i]);
+	sf_dprintf(&buf[i]);
 }
 
 #define SYSCON1	0x80000100
@@ -111,12 +111,12 @@ main(int argc, const char *argv[], const char *envv[])
 	   - it is also passed as a hex string in envv as "client_interface"
 	   - the addr of the asm interface is in a machine-dependent register
 	 */
-	dprintf("Hello, client-interface world!\r\n\r\n");
+	sf_dprintf("Hello, client-interface world!\r\n\r\n");
 
 	keystate = getkeystate();
-	dprintf("Initial key state ");
+	sf_dprintf("Initial key state ");
 	printhexnum(keystate);
-	dprintf("\r\n");
+	sf_dprintf("\r\n");
 
 	while (1)
 	{
@@ -124,11 +124,11 @@ main(int argc, const char *argv[], const char *envv[])
 
 		if (keystate ^ newstate)
 		{
-			dprintf("Key state changed, new state ");
+			sf_dprintf("Key state changed, new state ");
 			printhexnum(newstate);
-			dprintf(", changed bits ");
+			sf_dprintf(", changed bits ");
 			printhexnum(keystate ^ newstate);
-			dprintf("\r\n");
+			sf_dprintf("\r\n");
 		}
 
 		keystate = newstate;

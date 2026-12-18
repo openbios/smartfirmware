@@ -43,6 +43,7 @@
 
 #include "defs.h"
 #include "flash.h"
+#include "exe.h"
 #include "updateimage.h"
 
 static int flash_probed = 0;

@@ -18,7 +18,8 @@ ROM_STACK=0x00A00000
 RAM_LOAD= 0x00E00000
 RAM_STACK=0x00A00000
 
-COMP=x86_64-unknown-netbsd
+# cross-hosting gcc (Homebrew: brew install x86_64-elf-gcc)
+COMP=x86_64-elf
 CC=$(COMP)-gcc
 LD=$(COMP)-ld
 AS=$(COMP)-as
@@ -26,21 +27,27 @@ NM=$(COMP)-nm
 SIZE=$(COMP)-size
 STRIP=$(COMP)-strip
 OBJCOPY=$(COMP)-objcopy
+AR=$(COMP)-ar
 
+# zlib sources: see ../zlib.mk
 ZDIR=zlib
-ZLIB=$(ZDIR)/libz.a
+
+# GNU make: where the shared sources are
+VPATH=..:../pci:../isa:../usb:../scsi:../fs:../exe
 
 ROM_FLAGS=-DLOADADDR=${ROM_LOAD} -DSTACKADDR=${ROM_STACK} -DROM_BUILD
 RAM_FLAGS=-DLOADADDR=${RAM_LOAD} -DSTACKADDR=${RAM_STACK}
 
-CFLAGS=-Wall -pipe -I.. -I../pci -I../isa -I../usb \
-	-I../scsi -I../fs -I../exe -I$(ZDIR) -I. $(OPTS)
+CFLAGS=-Wall -pipe -std=gnu99 -ffreestanding -I.. -I../pci -I../isa -I../usb \
+	-I../scsi -I../fs -I../exe -I. $(ZFLAGS) $(OPTS)
 LFLAGS=-N -nostdlib
 
-LIBS=$(ZLIB)
-#LIBS=
+# libgcc supplies any arithmetic helpers gcc calls
+LIBS=$(ZLIB) `$(CC) -print-libgcc-file-name`
 
 all: of of.rom chello of.ram of32
+
+include ../zlib.mk
 
 
 OBJS= main.o fcdrv.o \
@@ -56,7 +63,7 @@ OBJS= main.o fcdrv.o \
 	fs.o dospart.o dosfat.o bsdpart.o bsdufs.o ext2fs.o iso9660.o \
 	exe.o loadfc.o elf64.o gzip.o rawbin.o amd8111.o hammer.o \
 	gflash.o flash_sharp.o flash_intel.o flash_sst.o flash.o mmu.o \
-	msr.o
+	msr.o zsolo.o
 
 
 #
@@ -71,43 +78,45 @@ of:	start.o rev.o $(OBJS) Makefile $(ZLIB)
 start.o:	start.S Makefile
 	$(CC) $(CFLAGS) $(ROM_FLAGS) -c start.S
 
-rev.o:	rev.c $(OBJS) start.o start1.o start2.o start2r.o startr.o startram.o
+rev.o:	rev.c $(OBJS) start.o
 	cp revision lastrevision
 	date +%Y%m%d%H%M%S >buildtime
 	$(CC) $(CFLAGS) -DREVISION=\"`./increv`\" -DBUILDTIME=\"`cat buildtime`\" -c $<
 
-of.rom: of start1.o start2.bin
+of.rom: of start1.bin start2.bin ../misc/pad
 	$(OBJCOPY) -v -S -O binary of of.t
 	ls -l of.t
 	../misc/pad -b 0xFF -l 960k 960k of.t > of.rom && rm -f of.t
 #	../misc/pad -S -l 960k 960k of.t > of.rom && rm -f of.t
 	../misc/pad -l 56k 56k start2.bin >> of.rom
-	../misc/pad -s 5 8k start1.o >> of.rom
+	../misc/pad -b 0xFF -l 8k 8k start1.bin >> of.rom
 
-of.upd:	of start1.o start2.bin markrom
+of.upd:	of start1.bin start2.bin markrom ../misc/pad
 	$(OBJCOPY) -v -S -O binary of of.t
 	ls -l of.t
-	../misc/pad -b 0xFF -s 5 8k start1.o >start1.bin
+	../misc/pad -b 0xFF -l 8k 8k start1.bin >start1.pad
 	./markrom -v `cat lastrevision` -b `cat buildtime` -o of.upd \
-		0xFFF00000 of.t 0xFFFF0000 start2.bin 0xFFFFE000 start1.bin
+		0xFFF00000 of.t 0xFFFF0000 start2.bin 0xFFFFE000 start1.pad
 	gzip of.upd
 	mv of.upd.gz of.upd
 
-start1.o : start1.as86 Makefile
-	m4 $(ROM_FLAGS) start1.as86 > start1.s
-	as86 -l start1.lst -b start1.o start1.s || rm -f start1.o
+# the reset vector and early Hammer setup for the top 8k of the ROM
+# (raw binary)
+start1.bin: start1.S Makefile
+	$(CC) -c start1.S -o start1.elf
+	$(OBJCOPY) -O binary -j .text start1.elf start1.bin
 
 start2.o: start2.c Makefile
-	$(CC) -m32 -Wall -pipe -I.. -I. $(ROM_FLAGS) -c start2.c
+	$(CC) -m32 -std=gnu99 -ffreestanding -Wall -pipe -I.. -I. $(ROM_FLAGS) -c start2.c
 
 start2.bin: start2.o
-	$(LD) -nostdlib -Ttext 0xFFFF0000 -Tdata 0x1000 -Map start2.map \
+	$(LD) -m elf_i386 -nostdlib -Ttext 0xFFFF0000 -Tdata 0x1000 -Map start2.map \
 		-o start2.b start2.o
 	$(OBJCOPY) -v -S -O binary -j .text -j .rodata start2.b start2.bin
 	rm -f start2.b
 
 ../i386/stdlib.o: ../stdlib.c ../defs.h ../i386/machdep.h
-	cd ../i386; make stdlib.o
+	cd ../i386 && $(MAKE) stdlib.o
 
 
 
@@ -135,9 +144,13 @@ of32:	start2r.o startr.o rev.o $(OBJS) Makefile $(ZLIB)
 	$(NM) -n of32 > of32.syms
 	$(SIZE) of32
 
+# of32 links this 32-bit entry code into the 64-bit image: compile it as
+# 32-bit code, then assemble it into an x86-64 object under .code32
 start2r.o: start2.c Makefile
-	$(CC) -m32 -Wall -pipe -I.. -I. $(RAM_FLAGS) \
-		-c start2.c -o start2r.o
+	$(CC) -m32 -std=gnu99 -ffreestanding -Wall -pipe -I.. -I. $(RAM_FLAGS) \
+		-S start2.c -o start2r.s
+	printf '\t.code32\n' | cat - start2r.s > start2r32.s
+	$(CC) -c start2r32.s -o start2r.o
 
 startr.o:	start.S Makefile
 	$(CC) $(CFLAGS) $(RAM_FLAGS) -c start.S -o startr.o
@@ -148,22 +161,25 @@ markrom:	markrom.c updateimage.h
 tags: of
 	../mktags *.[hcS] ../*.[hc] ../isa/*.[hc] ../pci/*.[hc] ../scsi/*.[hc]
 
-clean:
-	rm -f *.o of of.* of32.* chello* *.4th *.fc *.sym *.map *.bin *.lst *.s
+clean: zlib-clean
+	rm -f *.o of of.* of32.* chello* *.4th *.fc *.sym *.map *.bin *.elf start1.pad *.lst *.s fcdrv.c markrom
 
-tst:	start1.o start2.bin ../i386/stdlib.o
+tst:	start1.bin start2.bin ../i386/stdlib.o
 	../misc/pad -b 0xFF 960k > tst
 	../misc/pad -l 56k 56k start2.bin >> tst
-	../misc/pad -s 5 8k start1.o >> tst
+	../misc/pad -b 0xFF -l 8k 8k start1.bin >> tst
 
 #
 # for debugging Fcode drivers
 #
-fcdrv.c: ../fcode/if_em.fc
+fcdrv.c: ../fcode/if_em.fc ../misc/tohex
 	../misc/tohex ../fcode/if_em.fc fcdrv_image > fcdrv.c
 
 ../fcode/if_em.fc: ../fcode/if_em.c
-	cd ../fcode; make if_em.fc
+	cd ../fcode && $(MAKE) if_em.fc
+
+../misc/tohex ../misc/pad:
+	cd ../misc && $(MAKE) `basename $@`
 
 
 #
@@ -177,11 +193,6 @@ chello.o: ../misc/chello.c ../misc/sfclient.h machdep.h
 sfclient.o: ../misc/sfclient.c ../misc/sfclient.h machdep.h
 	$(CC) -DINT64=long -Wall -pipe -I../misc -I. -c ../misc/sfclient.c
 
-#
-# make zlib
-#
-$(ZLIB): zlib-Makefile
-	cd $(ZDIR); make -f ../zlib-Makefile
 
 #
 # machine-dependent interface
@@ -193,6 +204,7 @@ pcibase.o:	pcibase.c ../defs.h machdep.h ../pci/pci.h
 isabase.o:	isabase.c ../defs.h machdep.h ../isa/isa.h
 nvram.o:	../nvram.c ../defs.h machdep.h
 hammer.o:	../i386/hammer.c ../defs.h machdep.h
+	$(CC) $(CFLAGS) -c ../i386/hammer.c
 flash.o:	flash.c ../flash.h ../defs.h machdep.h updateimage.h
 
 #

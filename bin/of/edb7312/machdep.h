@@ -49,8 +49,8 @@
 /* If your machine is little-endian, and system header files do not define
    this macro, it MUST be defined here (or in the Makefile).  The default
    is big-endian, such as MC680x0 */
-#ifndef LITTLE_ENDIAN
-#	define LITTLE_ENDIAN
+#ifndef SF_LITTLE_ENDIAN
+#	define SF_LITTLE_ENDIAN
 #endif
 
 /* define the __LONGLONG macro if your compiler supports "long long"

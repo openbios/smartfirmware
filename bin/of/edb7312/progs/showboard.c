@@ -49,7 +49,7 @@ void __main() { }
 /* debug printf - could use varargs and vsprintf if so desired
  */
 void
-dprintf(const char *str)
+sf_dprintf(const char *str)
 {
 #ifdef DEBUG
 	sf_puts(str);
@@ -141,17 +141,17 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 	int len;
 	int len2;
 
-	dprintf("get_str_prop: dev ");
-	dprintf(device);
-	dprintf(", prop ");
-	dprintf(property);
-	dprintf("\r\n");
+	sf_dprintf("get_str_prop: dev ");
+	sf_dprintf(device);
+	sf_dprintf(", prop ");
+	sf_dprintf(property);
+	sf_dprintf("\r\n");
 
 	devinst = sf_open(device);
 
 	if (devinst == NULL)
 	{
-		dprintf("get_str_prop: device failed to opened\r\n");
+		sf_dprintf("get_str_prop: device failed to opened\r\n");
 		devpkg = find_device(device);
 
 		if (devpkg == NULL)
@@ -162,7 +162,7 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 		if (len <= 0)
 			return 0;
 
-		dprintf("get_str_prop: length looks good\r\n");
+		sf_dprintf("get_str_prop: length looks good\r\n");
 
 		if (len >= buflen)
 			len = buflen - 1;
@@ -173,13 +173,13 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 			return 0;
 
 		buf[len] = '\0';
-		dprintf("get_str_prop: got string prop \"");
-		dprintf(buf);
-		dprintf("\"\r\n");
+		sf_dprintf("get_str_prop: got string prop \"");
+		sf_dprintf(buf);
+		sf_dprintf("\"\r\n");
 		return 1;
 	}
 
-	dprintf("get_str_prop: device opened\r\n");
+	sf_dprintf("get_str_prop: device opened\r\n");
 
 	devpkg = sf_instance_to_package(devinst);
 
@@ -189,7 +189,7 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 		return 0;
 	}
 
-	dprintf("get_str_prop: got package\r\n");
+	sf_dprintf("get_str_prop: got package\r\n");
 
 	len = sf_getproplen(devpkg, property);
 
@@ -199,7 +199,7 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 		return 0;
 	}
 
-	dprintf("get_str_prop: length looks good\r\n");
+	sf_dprintf("get_str_prop: length looks good\r\n");
 
 	if (len >= buflen)
 		len = buflen - 1;
@@ -211,9 +211,9 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 		return 0;
 
 	buf[len] = '\0';
-	dprintf("get_str_prop: got string prop \"");
-	dprintf(buf);
-	dprintf("\"\r\n");
+	sf_dprintf("get_str_prop: got string prop \"");
+	sf_dprintf(buf);
+	sf_dprintf("\"\r\n");
 	return 1;
 }
 

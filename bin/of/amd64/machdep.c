@@ -139,7 +139,7 @@ rtc_out(unsigned char reg, unsigned char val)
 
 
 void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	va_list args;
 	Byte buf[2048];
@@ -575,7 +575,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p << BYTE_SIZE;
 #else
@@ -584,7 +584,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p++ << BYTE_SIZE;
 		n |= *p++ << (BYTE_SIZE * 2);
@@ -614,7 +614,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p = (value >> BYTE_SIZE) & BYTE_MASK;
 #else
@@ -623,7 +623,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p++ = (value >> BYTE_SIZE) & BYTE_MASK;
 		*p++ = (value >> (BYTE_SIZE * 2)) & BYTE_MASK;
@@ -1094,22 +1094,22 @@ C(kbd_read)
 	Int len = 0;
 	Byte buf[STR_SIZE];
 
-	dprintf("kbd_read:");
+	sf_dprintf("kbd_read:");
 	cmd = isa_read(KBD_CMD);
-	dprintf(" cmd=%#x", cmd);
+	sf_dprintf(" cmd=%#x", cmd);
 
 	while (cmd & CMD_OBUF_FULL)
 	{
 		data = isa_read(KBD_DATA);
-		dprintf(" data=%#x\n", data);
+		sf_dprintf(" data=%#x\n", data);
 		buf[len] = data;
 		len++;
 		cmd = isa_read(KBD_CMD);
-		dprintf("    kbd_read: cmd=%#x", cmd);
+		sf_dprintf("    kbd_read: cmd=%#x", cmd);
 	}
 
 	buf[len] = '\0';
-	dprintf(" len=%d\n", len);
+	sf_dprintf(" len=%d\n", len);
 	return NO_ERROR;
 }
 
@@ -1188,7 +1188,7 @@ cpuid(uInt set, uInt values[])
     unsigned long long rdx;
 
     rax = set;
-    asm(" cpuid" : "=a" (rax), "=b" (rbx), "=c" (rcx), "=d" (rdx) : "d" (rdx));
+    asm(" cpuid" : "=a" (rax), "=b" (rbx), "=c" (rcx), "=d" (rdx) : "0" (rax));
     values[0] = rax;
     values[1] = rbx;
     values[2] = rcx;

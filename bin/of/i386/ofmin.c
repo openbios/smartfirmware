@@ -39,19 +39,55 @@
 
 /* machine-dependancies here - needs to be customized for a particular system */
 
-#include <stdio.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 #include <stdarg.h>
-#include <sys/time.h>
 #include <zlib.h>
+#include "../zsolo.h"
 
 typedef unsigned char uByte;
 typedef int Int;
 typedef long Long;
 
-#define DPRINTF(args) dprintf args
+#define DPRINTF(args) sf_dprintf args
 //#define DPRINTF(args)
 
 extern int init_malloc(void *memory, uInt max);
+extern void exit();		/* in start.S */
+
+/* ofmin does not link stdlib.o (it has its own vbprintf), and modern
+   gcc does not inline these for -ffreestanding code as old gcc did */
+size_t
+strlen(const char *s)
+{
+	const char *p = s;
+
+	while (*p)
+		p++;
+	return p - s;
+}
+
+void *
+memset(void *dst, int c, size_t len)
+{
+	unsigned char *d = dst;
+
+	while (len-- > 0)
+		*d++ = c;
+	return dst;
+}
+
+void *
+memcpy(void *dst, const void *src, size_t len)
+{
+	unsigned char *d = dst;
+	const unsigned char *s = src;
+
+	while (len-- > 0)
+		*d++ = *s++;
+	return dst;
+}
 
 
 /* These define where memory starts and how much there is of it.  This is
@@ -368,7 +404,7 @@ vbprintf(char *buf, const char *fmt, va_list args)
 }
 
 void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	va_list args;
 	Byte buf[256];
@@ -759,7 +795,7 @@ init_piix(void)
 		exit(2);
 
 #if 0
-	dprintf("\nPIIX4 func 3 power-management regs:\n");
+	sf_dprintf("\nPIIX4 func 3 power-management regs:\n");
 
 	{
 		int reg, x;
@@ -767,27 +803,27 @@ init_piix(void)
 		for (reg = 0; reg < 0x40; reg += 4)
 		{
 			if ((reg & 0xF) == 0)
-				dprintf("%02X:  ", reg);
+				sf_dprintf("%02X:  ", reg);
 
 			x = in4(0x1000 + reg);
-			dprintf("  0x%08X", x);
+			sf_dprintf("  0x%08X", x);
 
 			if ((reg & 0xF) == 0xC)
-				dprintf("\n");
+				sf_dprintf("\n");
 		}
 
-		dprintf("\nPIIX4 func 3 SMB regs:\n");
+		sf_dprintf("\nPIIX4 func 3 SMB regs:\n");
 
 		for (reg = 0; reg < 0x10; reg += 4)
 		{
 			if ((reg & 0xF) == 0)
-				dprintf("%02X:  ", reg);
+				sf_dprintf("%02X:  ", reg);
 
 			x = in4(0x2000 + reg);
-			dprintf("  0x%08X", x);
+			sf_dprintf("  0x%08X", x);
 
 			if ((reg & 0xF) == 0xC)
-				dprintf("\n");
+				sf_dprintf("\n");
 		}
 	}
 
@@ -828,7 +864,7 @@ init_winbond(void)
 
 	if (isa_read(WB_DATA) != 0x97)
 	{
-		dprintf("init_winbond: isa_read of WB_DATA (%d): 0x%X\n", 
+		sf_dprintf("init_winbond: isa_read of WB_DATA (%d): 0x%X\n", 
 				WB_DATA, isa_read(WB_DATA));
 		return;
 	}
@@ -919,7 +955,7 @@ dump_regs(void)
                     continue;
 
                 /* dump the configuration registers for this device */
-                dprintf("Registers for bus %d, dev %d, func %d\n",
+                sf_dprintf("Registers for bus %d, dev %d, func %d\n",
                         bus, dev, func);
 
                 for (reg = 0; reg < 0xFF; reg += 4)
@@ -927,17 +963,17 @@ dump_regs(void)
 					int x;
 
                     if ((reg & 0xF) == 0)
-                        dprintf("%02X:  ", reg);
+                        sf_dprintf("%02X:  ", reg);
 
                     x = pci_config_r(bus, dev, func, reg);
 
-                    dprintf("  0x%08X", x);
+                    sf_dprintf("  0x%08X", x);
 
                     if ((reg & 0xF) == 0xC)
-                        dprintf("\n");
+                        sf_dprintf("\n");
                 }
 
-                dprintf("\n");
+                sf_dprintf("\n");
             }
         }
     }
@@ -1184,7 +1220,7 @@ main(int argc, char **argv)
 	int (*volatile entry)(void) = (void*)ZRUNADDR;
 
 	machine_initialize();
-	dprintf("Hello, world!\n");
+	sf_dprintf("Hello, world!\n");
 
 	DPRINTF(("copy zrun: entry=%#x zrun=%#x len=%d\n",
 			entry, zrun, sizeof zrun));

@@ -402,6 +402,7 @@ again:
 	call	main			/* and jump to C code */
 
 	.globl _exit
+	.globl exit
 _exit:
 exit:
 	jmp		exit

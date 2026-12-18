@@ -51,7 +51,7 @@ void __main() { }
 /* debug printf - could use varargs and vsprintf if so desired
  */
 void
-dprintf(const char *str)
+sf_dprintf(const char *str)
 {
 	sf_puts(str);
 }
@@ -75,7 +75,7 @@ printhexdigs(int hex)
 		buf[1] = 'A' + dig - 10;
 
 	buf[2] = '\0';
-	dprintf(buf);
+	sf_dprintf(buf);
 }
 
 void
@@ -83,17 +83,17 @@ printmacaddr(char *pbuf)
 {
 	int i;
 
-	dprintf("  [");
+	sf_dprintf("  [");
 
 	for (i = 0; i < 6; i++)
 	{
 	    if (i)
-		dprintf(":");
+		sf_dprintf(":");
 
 	    printhexdigs(pbuf[i]);
 	}
 
-	dprintf("]");
+	sf_dprintf("]");
 }
 
 void
@@ -106,7 +106,7 @@ walk_tree(Package *pkg)
 	for (; pkg != NULL; pkg = sf_peer(pkg))
 	{
 		sf_package_to_path(pkg, pbuf, sizeof pbuf);
-		dprintf(pbuf);
+		sf_dprintf(pbuf);
 
 		/* get the "local-mac-address" property */
 		plen = sf_getprop(pkg, "local-mac-address", pbuf, sizeof pbuf);
@@ -117,7 +117,7 @@ walk_tree(Package *pkg)
 		if (plen == 6)
 			printmacaddr(pbuf);
 
-		dprintf("\r\n");
+		sf_dprintf("\r\n");
 
 		p = sf_child(pkg);
 

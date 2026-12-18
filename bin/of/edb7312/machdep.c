@@ -183,7 +183,7 @@ void __gccmain() { }
    - probably won't need to be modified much
  */
 void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	va_list args;
 	static Byte buf[2048];
@@ -210,13 +210,13 @@ dprintf(const char *fmt, ...)
 }
 
 #ifdef MARK_PROBE
-#define mark_probe(x) dprintf("%s", (x))
+#define mark_probe(x) sf_dprintf("%s", (x))
 #else
 #define mark_probe(x)
 #endif
 
 #ifdef MARK_INIT
-#define mark_init(x) dprintf("%s", (x))
+#define mark_init(x) sf_dprintf("%s", (x))
 #else
 #define mark_init(x)
 #endif
@@ -374,7 +374,7 @@ machine_initialize(void)
 			g_machine_memory, MALLOC_BASE, MALLOC_POOL));
 
 	if (MALLOC_BASE < end)
-		dprintf("Heap may overlap image: %p %p, overlap %d\n", end, MALLOC_BASE, end - MALLOC_BASE);
+		sf_dprintf("Heap may overlap image: %p %p, overlap %d\n", end, MALLOC_BASE, end - MALLOC_BASE);
 
 	mark_init(".A");
 	ret = init_malloc(MALLOC_BASE, MALLOC_POOL);
@@ -615,7 +615,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p << BYTE_SIZE;
 #else
@@ -624,7 +624,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p++ << BYTE_SIZE;
 		n |= *p++ << (BYTE_SIZE * 2);
@@ -654,7 +654,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p = (value >> BYTE_SIZE) & BYTE_MASK;
 #else
@@ -663,7 +663,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p++ = (value >> BYTE_SIZE) & BYTE_MASK;
 		*p++ = (value >> (BYTE_SIZE * 2)) & BYTE_MASK;
@@ -709,12 +709,12 @@ fault_handler(uInt *state, int exception)
 	asm(" mrc     	p15, 0, %0, c5, c0" : "=r"(status));
 	asm(" mrc     	p15, 0, %0, c6, c0" : "=r"(addr));
 
-	dprintf("Fault! excp=%d (%s) pc=%#x status=%#x domain=%#x address=%#x\r\n", exception, excpname, state[15],
+	sf_dprintf("Fault! excp=%d (%s) pc=%#x status=%#x domain=%#x address=%#x\r\n", exception, excpname, state[15],
 			status & 0xF, (status >> 4) & 0xF, addr);
-	dprintf("\t r0 %08X  r1 %08X  r2 %08X  r3 %08X\n", state[1], state[2], state[3], state[4]);
-	dprintf("\t r4 %08X  r5 %08X  r6 %08X  r7 %08X\n", state[5], state[6], state[7], state[8]);
-	dprintf("\t r8 %08X  r9 %08X r10 %08X r11 %08X\n", state[9], state[10], state[11], state[12]);
-	dprintf("\tr12 %08X r13 %08X r14 %08X psr %08X\n", state[13], state[14], state[15], state[0]);
+	sf_dprintf("\t r0 %08X  r1 %08X  r2 %08X  r3 %08X\n", state[1], state[2], state[3], state[4]);
+	sf_dprintf("\t r4 %08X  r5 %08X  r6 %08X  r7 %08X\n", state[5], state[6], state[7], state[8]);
+	sf_dprintf("\t r8 %08X  r9 %08X r10 %08X r11 %08X\n", state[9], state[10], state[11], state[12]);
+	sf_dprintf("\tr12 %08X r13 %08X r14 %08X psr %08X\n", state[13], state[14], state[15], state[0]);
 	g_clientstate = nextstate;
 	f_interact(g_e);
 	g_clientstate = state;
@@ -739,12 +739,12 @@ intr_handler(uInt *state)
 	int i;
 
 #if 0
-	dprintf("Interrupt pc %08X state %#x\n", state[16], state);
-	dprintf("\tspsr %08X ssp %08X cpsr %08X\n", state[0], state[17], state[18]); 
-	dprintf("\t r0 %08X  r1 %08X  r2 %08X  r3 %08X\n", state[1], state[2], state[3], state[4]);
-	dprintf("\t r4 %08X  r5 %08X  r6 %08X  r7 %08X\n", state[5], state[6], state[7], state[8]);
-	dprintf("\t r8 %08X  r9 %08X r10 %08X r11 %08X\n", state[9], state[10], state[11], state[12]);
-	dprintf("\tr12 %08X r13 %08X r14 %08X r15 %08X\n", state[13], state[14], state[15], state[16]);
+	sf_dprintf("Interrupt pc %08X state %#x\n", state[16], state);
+	sf_dprintf("\tspsr %08X ssp %08X cpsr %08X\n", state[0], state[17], state[18]); 
+	sf_dprintf("\t r0 %08X  r1 %08X  r2 %08X  r3 %08X\n", state[1], state[2], state[3], state[4]);
+	sf_dprintf("\t r4 %08X  r5 %08X  r6 %08X  r7 %08X\n", state[5], state[6], state[7], state[8]);
+	sf_dprintf("\t r8 %08X  r9 %08X r10 %08X r11 %08X\n", state[9], state[10], state[11], state[12]);
+	sf_dprintf("\tr12 %08X r13 %08X r14 %08X r15 %08X\n", state[13], state[14], state[15], state[16]);
 #endif
 
 #ifdef DEBUG2
@@ -1415,8 +1415,13 @@ CC(machine_init_program)	/* (--) */
 int
 launch(void *r0, int r1, char *r2[], char *r3[], uInt entrypoint)
 {
-	asm("	ldr	r4, [fp, #4]");
-	asm("	mov	pc,r4");
+	/* enter the program with r0-r3 set up.  (This used to fetch
+	   entrypoint from an APCS frame with inline asm, which EABI code
+	   built without a frame pointer does not have.) */
+	void (*prog)(void *, int, char **, char **) =
+			(void (*)(void *, int, char **, char **))entrypoint;
+
+	prog(r0, r1, r2, r3);
 	return 0;
 }
 
@@ -1556,7 +1561,7 @@ do_claim_memory(Environ *e, Byte *addr, uInt len, Bool req)
 	return NO_ERROR;
 }
 
-Retcode
+int		/* as declared in machdep.h, which comes before Retcode */
 machine_claim_memory(Environ *e, Byte *addr, uInt len)
 {
 	Retcode ret;
@@ -2388,7 +2393,7 @@ extern const Initentry init_control[];
 extern const Initentry init_packages[];
 extern const Initentry init_forth[];
 extern const Initentry init_admin[];
-extern const Initentry init_fsutils[];
+/* init_fsutils[] (fsutils.c) is not part of this source release */
 extern const Initentry init_nvedit[];
 extern const Initentry init_other[];
 extern const Initentry init_device[];
@@ -2408,7 +2413,6 @@ const Initentry* init_list[] =
 	init_packages,
 	init_forth,
 	init_admin,
-	init_fsutils,
 	init_nvedit,
 	init_other,
 	init_device,
@@ -2635,7 +2639,7 @@ failsafe_read(Byte *buf, Int len)
 /*		Int i = st16c552_read(SIO_LSTAT);	*/
 
 		if (i & 0x9E)		/* some sort of error? */
-			dprintf("failsafe_read error: %#x\n", i);
+			sf_dprintf("failsafe_read error: %#x\n", i);
 
 		if (!(i & 0x01))	/* char ready in RBR? */
 			break;
@@ -2736,7 +2740,7 @@ failsafe_read(Byte *buf, Int len)
 		i = EP7312_R(DEBUG_PORT + UART_DATA);
 
 		if (i & 0x700)		/* some sort of error? */
-			dprintf("failsafe_read error: %#x\n", i >> 8);
+			sf_dprintf("failsafe_read error: %#x\n", i >> 8);
 
 
 		*buf = i & UART_DATA_MASK;

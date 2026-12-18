@@ -42,8 +42,10 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 #include <stdarg.h>
 #include "zlib.h"
+#include "../zsolo.h"
 
 #if defined(ROM) && !defined(BSS)
 #error BSS must also be defined if ROM is defined.
@@ -71,13 +73,16 @@ entry(void)
 void
 debug_write(int ch)
 {
-	asm("	move.l	8(%a6),%d1");
-	asm("	move.l	#0x13,%d0");
-	asm("	trap	#15");
+	/* dBUG trap #15: function code in d0, character in d1 (extended asm,
+	   as the argument is not necessarily at 8(%a6)) */
+	register int d1 __asm__("d1") = ch;
+
+	__asm__ __volatile__("move.l #0x13,%%d0\n\ttrap #15"
+			: "+d" (d1) : : "d0", "memory");
 }
 
 void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	va_list args;
 	Byte *s;
@@ -129,13 +134,13 @@ real_main(void)
 	extern char end[];
 
 	init_malloc(end, (uLong)dest - (uLong)end);
-	dprintf("init_malloc(%p, %p)\n", mem, BSS - (uLong)mem);
+	sf_dprintf("init_malloc(%p, %p)\n", mem, BSS - (uLong)mem);
 #endif
 
-	//dprintf("dest=%#x destlen=%#x source=%#x sourcelen=%#x"
+	//sf_dprintf("dest=%#x destlen=%#x source=%#x sourcelen=%#x"
 	//		end=%#x\n func=%#x",
 	//		dest, destlen, source, sourcelen, end, func);
-	dprintf("uncompressing %d bytes into...", sourcelen);
+	sf_dprintf("uncompressing %d bytes into...", sourcelen);
 	ret = uncompress(dest, &destlen, source, sourcelen);
 
 	switch (ret)
@@ -144,26 +149,26 @@ real_main(void)
 		break;
 
 	case Z_MEM_ERROR:
-		dprintf("not enough memory\n");
+		sf_dprintf("not enough memory\n");
 		return;
 
 	case Z_BUF_ERROR:
-		dprintf("output buffer too small\n");
+		sf_dprintf("output buffer too small\n");
 		return;
 
 	case Z_DATA_ERROR:
-		dprintf("input appears to be corrupt or not gzipped\n");
+		sf_dprintf("input appears to be corrupt or not gzipped\n");
 		return;
 
 	default:
-		dprintf("unknown error %d\n", ret);
+		sf_dprintf("unknown error %d\n", ret);
 		return;
 	}
 
 	/* check COFF magic numbers */
 	if (dest[0] != 0x01 || dest[1] != 0x50)
 	{
-		dprintf("bad magic numbers: %#x,%#x\n", dest[0], dest[1]);
+		sf_dprintf("bad magic numbers: %#x,%#x\n", dest[0], dest[1]);
 		return;
 	}
 
@@ -177,14 +182,14 @@ real_main(void)
 	memset((char*)func + destlen, 0, 0xF0000 - (uLong)func - destlen);
 #endif
 
-	dprintf("%d bytes\n", destlen);
+	sf_dprintf("%d bytes\n", destlen);
 	(*func)();
 }
 
 void
 error(int e)
 {
-	dprintf("fatal error: %d\n", e);
+	sf_dprintf("fatal error: %d\n", e);
 
 	/* kick back to the debugger */
 	asm("	move.l	#0,%d0");

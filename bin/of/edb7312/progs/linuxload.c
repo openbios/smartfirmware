@@ -122,7 +122,7 @@ dputs(uByte *buf, uInt len)
 extern int vbprintf(char *buf, const char *fmt, va_list args);
 
 int
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	char buf[2048];
 	va_list args;
@@ -292,12 +292,12 @@ set_sp(int addr)
 	asm("mov	%0,sp" : "=r"(sp));	/* get old SP */
 	bogus("sp[0] = 0x%X\n", ((int *)sp)[0]);
 #ifdef DEBUG
-	dprintf("sp[0] = 0x%X\n", ((int *)sp)[0]);
-	dprintf("sp[1] = 0x%X\n", ((int *)sp)[1]);
-	dprintf("sp[2] = 0x%X\n", ((int *)sp)[2]);
-	dprintf("sp[3] = 0x%X\n", ((int *)sp)[3]);
-	dprintf("sp[4] = 0x%X\n", ((int *)sp)[4]);
-	dprintf("sp[5] = 0x%X\n", ((int *)sp)[5]);
+	sf_dprintf("sp[0] = 0x%X\n", ((int *)sp)[0]);
+	sf_dprintf("sp[1] = 0x%X\n", ((int *)sp)[1]);
+	sf_dprintf("sp[2] = 0x%X\n", ((int *)sp)[2]);
+	sf_dprintf("sp[3] = 0x%X\n", ((int *)sp)[3]);
+	sf_dprintf("sp[4] = 0x%X\n", ((int *)sp)[4]);
+	sf_dprintf("sp[5] = 0x%X\n", ((int *)sp)[5]);
 #endif
 	fix = addr - sp;
 	memcpy((void *)(addr - 4), (void *)(sp - 4), 0x1000);
@@ -307,12 +307,12 @@ set_sp(int addr)
 	*(int *)(addr + 12) += fix;		/* fix FP */
 	*(int *)(addr + 16) += fix;		/* fix SP */
 #ifdef DEBUG
-	dprintf("nsp[0] = 0x%X\n", ((int *)addr)[0]);
-	dprintf("nsp[1] = 0x%X\n", ((int *)addr)[1]);
-	dprintf("nsp[2] = 0x%X\n", ((int *)addr)[2]);
-	dprintf("nsp[3] = 0x%X\n", ((int *)addr)[3]);
-	dprintf("nsp[4] = 0x%X\n", ((int *)addr)[4]);
-	dprintf("nsp[5] = 0x%X\n", ((int *)addr)[5]);
+	sf_dprintf("nsp[0] = 0x%X\n", ((int *)addr)[0]);
+	sf_dprintf("nsp[1] = 0x%X\n", ((int *)addr)[1]);
+	sf_dprintf("nsp[2] = 0x%X\n", ((int *)addr)[2]);
+	sf_dprintf("nsp[3] = 0x%X\n", ((int *)addr)[3]);
+	sf_dprintf("nsp[4] = 0x%X\n", ((int *)addr)[4]);
+	sf_dprintf("nsp[5] = 0x%X\n", ((int *)addr)[5]);
 #endif
 }
 /* CPU OPERATIONS */
@@ -416,11 +416,11 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 	int len2;
 
 #ifdef DEBUG
-	dprintf("get_str_prop: dev ");
-	dprintf(device);
-	dprintf(", prop ");
-	dprintf(property);
-	dprintf("\r\n");
+	sf_dprintf("get_str_prop: dev ");
+	sf_dprintf(device);
+	sf_dprintf(", prop ");
+	sf_dprintf(property);
+	sf_dprintf("\r\n");
 #endif
 
 	devinst = sf_open(device);
@@ -428,7 +428,7 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 	if (devinst == NULL)
 	{
 #ifdef DEBUG
-		dprintf("get_str_prop: device failed to opened\r\n");
+		sf_dprintf("get_str_prop: device failed to opened\r\n");
 #endif
 		devpkg = find_device(device);
 
@@ -438,7 +438,7 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 	else
 	{
 #ifdef DEBUG
-		dprintf("get_str_prop: device opened\r\n");
+		sf_dprintf("get_str_prop: device opened\r\n");
 #endif
 		devpkg = sf_instance_to_package(devinst);
 
@@ -450,7 +450,7 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 	}
 
 #ifdef DEBUG
-	dprintf("get_str_prop: got package\r\n");
+	sf_dprintf("get_str_prop: got package\r\n");
 #endif
 
 	len = sf_getproplen(devpkg, property);
@@ -464,7 +464,7 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 	}
 
 #ifdef DEBUG
-	dprintf("get_str_prop: length looks good\r\n");
+	sf_dprintf("get_str_prop: length looks good\r\n");
 #endif
 
 	if (len >= buflen)
@@ -482,9 +482,9 @@ get_string_property(char *device, char *property, char *buf, int buflen)
 		
 	buf[len] = '\0';
 #ifdef DEBUG
-	dprintf("get_str_prop: got string prop \"");
-	dprintf(buf);
-	dprintf("\"\r\n");
+	sf_dprintf("get_str_prop: got string prop \"");
+	sf_dprintf(buf);
+	sf_dprintf("\"\r\n");
 #endif
 	return 1;
 }
@@ -532,7 +532,7 @@ get_server_ip_string()
 	if (get_string_property("/options", "server-ip", str, sizeof str))
 		return str;
 
-	dprintf("Cannot find the server's IP address, aborting\n");
+	sf_dprintf("Cannot find the server's IP address, aborting\n");
 	sf_exit();
 	return NULL;
 }
@@ -559,7 +559,7 @@ get_client_ip_string()
 	if (get_string_property("/options", "client-ip", str, sizeof str))
 		return str;
 
-	dprintf("Cannot find our IP address, aborting\n");
+	sf_dprintf("Cannot find our IP address, aborting\n");
 	sf_exit();
 	return NULL;
 }
@@ -714,33 +714,33 @@ showtags(uInt *tags)
 		switch (t & 0xFFFF)
 		{
 		case 1:			/* CORE */
-			dprintf("CORE: %#x, %#x, %#x\n", tags[2], tags[3],
+			sf_dprintf("CORE: %#x, %#x, %#x\n", tags[2], tags[3],
 					tags[4]);
 			break;
 		case 2:			/* MEM */
-			dprintf("MEM: %#x, %#x\n", tags[2], tags[3]);
+			sf_dprintf("MEM: %#x, %#x\n", tags[2], tags[3]);
 			break;
 		case 4:			/* RAMDISK */
-			dprintf("RAMDISK: %#x, %#x, %#x\n", tags[2], tags[3],
+			sf_dprintf("RAMDISK: %#x, %#x, %#x\n", tags[2], tags[3],
 					tags[4]);
 			break;
 		case 5:
-			dprintf("INITRD: %#x, %#x\n", tags[2], tags[3]);
+			sf_dprintf("INITRD: %#x, %#x\n", tags[2], tags[3]);
 			break;
 		case 6:
-			dprintf("SERIAL: %#x, %#x\n", tags[2], tags[3]);
+			sf_dprintf("SERIAL: %#x, %#x\n", tags[2], tags[3]);
 			break;
 		case 7:
-			dprintf("REVISION: %#x\n", tags[2]);
+			sf_dprintf("REVISION: %#x\n", tags[2]);
 			break;
 		case 9:
-			dprintf("CMDLINE: cmdline=\"%s\"\n", (char *)&tags[2]);
+			sf_dprintf("CMDLINE: cmdline=\"%s\"\n", (char *)&tags[2]);
 			break;
 		default:
 			if ((t >> 16) != 0x5441)
 				return;
 
-			dprintf("TAG%04X: ?\n", t & 0xFFFF);
+			sf_dprintf("TAG%04X: ?\n", t & 0xFFFF);
 			break;
 		}
 	}
@@ -801,7 +801,7 @@ parse_args(char *args)
 	arg = s;
 
 #ifdef DEBUG
-	dprintf("options = \"%s\", arg = \"%s\"\n", opt, arg);
+	sf_dprintf("options = \"%s\", arg = \"%s\"\n", opt, arg);
 #endif
 
 	if (sf_strncmp(opt, "nfs", 4) == 0)
@@ -810,7 +810,7 @@ parse_args(char *args)
 		g_boot_options = BOOTOPT_NFS;
 		g_nfs_root_path = arg;
 #ifdef DEBUG
-		dprintf("NFS root path = %s (%p)\n", g_nfs_root_path, g_nfs_root_path);
+		sf_dprintf("NFS root path = %s (%p)\n", g_nfs_root_path, g_nfs_root_path);
 #endif
 		g_server_ip_string = get_server_ip_string();
 		g_client_ip_string = get_client_ip_string();
@@ -829,7 +829,7 @@ parse_args(char *args)
 		g_boot_options = BOOTOPT_ZIMAGE;
 	else if (*opt != '\0')
 	{
-		dprintf("unrecognized options \"%s\"\n", opt);
+		sf_dprintf("unrecognized options \"%s\"\n", opt);
 		sf_exit();
 	}
 }
@@ -845,38 +845,38 @@ main(int argc, const char *argv[], const char *envv[])
 	static char bootpath[1024];
 	static char bootargs[1024];
 
-	dprintf("EDB7312 Linux loader (v0.2)...\n");
+	sf_dprintf("EDB7312 Linux loader (v0.2)...\n");
 #ifdef DEBUG
-	dprintf("C00FC000 = %08X\n", *(uInt *)0xC00FC000);
-	dprintf("C00FE000 = %08X\n", *(uInt *)0xC00FE000);
-	dprintf("C0090C00 = %08X\n", *(uInt *)0xC0090C00);
-	dprintf("C00C0C00 = %08X\n", *(uInt *)0xC00C0C00);
+	sf_dprintf("C00FC000 = %08X\n", *(uInt *)0xC00FC000);
+	sf_dprintf("C00FE000 = %08X\n", *(uInt *)0xC00FE000);
+	sf_dprintf("C0090C00 = %08X\n", *(uInt *)0xC0090C00);
+	sf_dprintf("C00C0C00 = %08X\n", *(uInt *)0xC00C0C00);
 #endif
 
 	/* get bootpath and bootargs */
 	get_string_property("/chosen", "bootpath", bootpath, sizeof bootpath);
 	get_string_property("/chosen", "bootargs", bootargs, sizeof bootargs);
 
-	dprintf("bootpath <%s>, bootargs <%s>\n", bootpath, bootargs);
+	sf_dprintf("bootpath <%s>, bootargs <%s>\n", bootpath, bootargs);
 
 	parse_args(bootargs);
 
 	if (g_boot_options == BOOTOPT_ZIMAGE)
 	{
-		dprintf("Loading zImage: ");
+		sf_dprintf("Loading zImage: ");
 		size = download_image("zImage", loc);
 	}
 	else
 	{
-		dprintf("Loading vmlinux: ");
+		sf_dprintf("Loading vmlinux: ");
 		size = download_image("vmlinux", loc);
 	}
 
-	dprintf(" \r\n");
+	sf_dprintf(" \r\n");
 
 	if (size == 0)
 	{
-		dprintf("Unable to load vmlinux via TFTP\r\n");
+		sf_dprintf("Unable to load vmlinux via TFTP\r\n");
 		return R_OK;
 	}
 
@@ -885,13 +885,13 @@ main(int argc, const char *argv[], const char *envv[])
 		if (g_initrd_name == '\0')
 			g_initrd_name = "ramdisk.gz";
 
-		dprintf("Loading %s: ", g_initrd_name);
+		sf_dprintf("Loading %s: ", g_initrd_name);
 		g_initrd = INITRD_LOC;
 		g_initrdsize = download_image(g_initrd_name, g_initrd);
-		dprintf(" \r\n");
+		sf_dprintf(" \r\n");
 	}
 
-	dprintf("Linux image loaded\r\n");
+	sf_dprintf("Linux image loaded\r\n");
 
 	/* turn off interrupts */
 	disable_interrupts();
@@ -900,49 +900,49 @@ main(int argc, const char *argv[], const char *envv[])
 	/* flush cache */
 	flush_cache();
 #ifdef DEBUG
-	dprintf("cache flushed\r\n");
+	sf_dprintf("cache flushed\r\n");
 #endif
 
 	/* flush TLB */
 	flush_tlb();
 #ifdef DEBUG
-	dprintf("TLB flushed\r\n");
+	sf_dprintf("TLB flushed\r\n");
 #endif
 
 	/* disable MMU */
 	disable_mmu();
 #ifdef DEBUG
-	dprintf("MMU now disabled\r\n");
+	sf_dprintf("MMU now disabled\r\n");
 #endif
 
 	/* flush cache */
 	flush_cache();
 #ifdef DEBUG
-	dprintf("cache flushed\r\n");
+	sf_dprintf("cache flushed\r\n");
 #endif
 
 	/* flush TLB */
 	flush_tlb();
 #ifdef DEBUG
-	dprintf("TLB flushed\r\n");
+	sf_dprintf("TLB flushed\r\n");
 #endif
 
 	/* move image into position */
 	if (g_boot_options == BOOTOPT_ZIMAGE)
 	{
 		memcpy((void *)ZIMAGE_LOC, (void *)loc, size);
-		dprintf("zImage moved into place, entrypoint=%#x\n", ZIMAGE_LOC);
+		sf_dprintf("zImage moved into place, entrypoint=%#x\n", ZIMAGE_LOC);
 		entrypoint = (uLong)ZIMAGE_LOC;
 	}
 	else
 	{
 		elf_load((uByte *)loc, &entrypoint);
-		dprintf("ELF image moved into place, entrypoint=%#x\n", entrypoint);
+		sf_dprintf("ELF image moved into place, entrypoint=%#x\n", entrypoint);
 	}
 
 	buildtags((uInt *)0xC0020100);
 
-	dprintf("About to launch\r\n");
+	sf_dprintf("About to launch\r\n");
 #if 0
 	waitanykey(0x3F);
 #endif

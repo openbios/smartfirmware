@@ -37,15 +37,17 @@
 
 /* (c) Copyright 1996-2000 by CodeGen, Inc.  All Rights Reserved. */
 
-#include <stdio.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 #include <stdarg.h>
-#include <sys/time.h>
 #include <zlib.h>
+#include "../zsolo.h"
 
 typedef unsigned char uByte;
 typedef int Int;
 
-#define DPRINTF(args) dprintf args
+#define DPRINTF(args) sf_dprintf args
 //#define DPRINTF(args)
 
 
@@ -131,7 +133,7 @@ isa_write(uInt addr, uByte val)
 }
 
 void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	va_list args;
 	Byte buf[256];
@@ -226,7 +228,7 @@ main(int argc, char **argv)
 	static int g_tst = 0x12345678;		/* make sure .data is intialized */
 	extern char end[];
 
-	dprintf("Hello, zrun world!\n");
+	sf_dprintf("Hello, zrun world!\n");
 	DPRINTF(("g_tst=%#x &g_tst=%#x end=%#x\n", g_tst, &g_tst, end));
 
 	/* use memory starting at after end of stack for malloc() */
@@ -241,21 +243,21 @@ main(int argc, char **argv)
 	if (source[0] != '@' || source[1] != '#' ||
 			source[2] != '$' || source[3] != '%')
 	{
-		dprintf("Bad compressed-image magic: %x.%x.%x.%x\n",
+		sf_dprintf("Bad compressed-image magic: %x.%x.%x.%x\n",
 				source[0], source[1], source[2], source[3]);
 		return -4;
 	}
 
 	//for (ret = 0; ret < sourcelen; ret += 1024)
-		//dprintf(" %#x:%#x.%#x.%#x.%#x", ret, source[ret],
+		//sf_dprintf(" %#x:%#x.%#x.%#x.%#x", ret, source[ret],
 				//source[ret + 1], source[ret + 2], source[ret + 3]);
-	//dprintf("\n");
+	//sf_dprintf("\n");
 
-	//dprintf("dest=%#x destlen=%#x source=%#x sourcelen=%#x entry=%#x",
+	//sf_dprintf("dest=%#x destlen=%#x source=%#x sourcelen=%#x entry=%#x",
 			//dest, destlen, source, sourcelen, entry);
-	dprintf("uncompressing %d bytes into...", sourcelen);
+	sf_dprintf("uncompressing %d bytes into...", sourcelen);
 	ret = uncompress(dest, &destlen, source + 12, sourcelen);
-	dprintf("%d bytes\n", destlen);
+	sf_dprintf("%d bytes\n", destlen);
 
 	switch (ret)
 	{
@@ -263,22 +265,22 @@ main(int argc, char **argv)
 		break;
 
 	case Z_MEM_ERROR:
-		dprintf("not enough memory\n");
+		sf_dprintf("not enough memory\n");
 		return -1;
 
 	case Z_BUF_ERROR:
-		dprintf("output buffer too small\n");
+		sf_dprintf("output buffer too small\n");
 		return -1;
 
 	case Z_DATA_ERROR:
-		dprintf("input appears to be corrupt or not compressed\n");
+		sf_dprintf("input appears to be corrupt or not compressed\n");
 		return -1;
 
 	default:
-		dprintf("unknown error %d\n", ret);
+		sf_dprintf("unknown error %d\n", ret);
 		return -1;
 	}
 
-	dprintf("Launching through entrypoint %#X...\n", entry);
+	sf_dprintf("Launching through entrypoint %#X...\n", entry);
 	return (*entry)();
 }

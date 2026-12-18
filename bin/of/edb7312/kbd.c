@@ -596,7 +596,7 @@ C(f_kbd_read)			/* read (addr len -- actual) */
 
 #ifdef DEBUG
 	if (actual)
-		dprintf(
+		sf_dprintf(
 "kbd_read: addr=%p \"%s\" actual=%d lock=%#x shift=%#x extended=%d\n",
 				addr, addr ? addr : "", actual, s->lock, s->shift, s->extended);
 #endif
