@@ -2,24 +2,34 @@
 #
 
 # build options for SmartFirmware
-# OPTS=-DFAKE_PCI -DDEBUG_MALLOC -DSTANDALONE -DSF_64BIT -DLITTLE_ENDIAN
+# OPTS=-DFAKE_PCI -DDEBUG_MALLOC -DSTANDALONE -DSF_64BIT -DSF_LITTLE_ENDIAN
 #OPTS=-DSUN_COMPATIBILITY -O
 OPTS=-DNE2000_BROKEN
 
-# For cross-hosting gcc
-COMP=m68k-rom68k-coff
+# For cross-hosting gcc (Homebrew: brew install m68k-elf-gcc)
+COMP=m68k-elf
 CC= $(COMP)-gcc
 LD= $(COMP)-ld
 AS=	$(COMP)-as
 SIZE=	$(COMP)-size
 OBJCOPY=	$(COMP)-objcopy
+AR=	$(COMP)-ar
 
-ZLIB=zlib
+# directory to copy the images to (e.g. /tftpboot); empty to skip
+TFTPDIR=
+
+# zlib sources: see ../zlib.mk
+ZDIR=zlib
+
+# GNU make: where the shared sources are
+VPATH=..:../isa:../fs:../exe
 
 AFLAGS=	
-CFLAGS= -Wall -pipe -O -m5200 -I.. -I../isa -I../fs -I../exe -I$(ZLIB) -I. $(OPTS)
+CFLAGS= -Wall -pipe -O -m5200 -std=gnu99 -ffreestanding -I.. -I../isa -I../fs -I../exe -I. $(ZFLAGS) $(OPTS)
 LFLAGS =
-LIBS=/usr/local/lib/gcc-lib/$(COMP)/2.8.1/m5200/libgcc.a $(ZLIB)/libz.a
+# zlib, then libgcc for the -m5200 multilib (arithmetic helpers)
+ZARCH=-m5200
+LIBS=$(ZLIB) `$(CC) -m5200 -print-libgcc-file-name`
 
 
 #OBJS= machdep.o main.o failsafe.o duart.o \
@@ -35,15 +45,17 @@ OBJS= machdep.o main.o failsafe.o duart.o \
 	forth.o device.o other.o admin.o nvedit.o debug.o \
 	cpu.o root.o stdlib.o alloc.o chosen.o memory.o obptftp.o \
 	isabase.o isa.o ns16550.o ne2000.o client.o \
-	exe.o loadfc.o coff.o elf.o gzip.o rawbin.o sun.o
+	exe.o loadfc.o coff.o elf.o gzip.o rawbin.o sun.o zsolo.o
 
 all: of of.rom
 
-of:	$(OBJS)
+include ../zlib.mk
+
+of:	$(OBJS) $(ZLIB)
 	-rm -f of
 	$(LD) -e start $(OBJS) $(LIBS) -Map of.map -Ttext 0x10000 -o of -n -s
 	$(SIZE) of
-	cp of /tftpboot
+	[ -z "$(TFTPDIR)" ] || cp of $(TFTPDIR)
 
 of.srec: of
 	$(OBJCOPY) -O srec of of.srec
@@ -51,26 +63,29 @@ of.srec: of
 tags: of
 	../mktags *.[hcS] ../*.[hc] ../isa/*.[hc] ../pci/*.[hc] ../scsi/*.[hc]
 
-clean:
-	rm -f *.o of of.*
+clean: zlib-clean
+	rm -f *.o of of.* zrun zrun.map zarr.h
 
 ROM=0xFFE20000
 BSS=0xF0000
 
 of.rom: zrun
 	$(OBJCOPY) -O binary zrun of.rom
-	cp of.rom /tftpboot
+	[ -z "$(TFTPDIR)" ] || cp of.rom $(TFTPDIR)
 
-zrun: zrun.o stdlib.o
+zrun: zrun.o stdlib.o zsolo.o $(ZLIB)
 	-rm -f zrun
-	$(LD) $> $(LIBS) -Map zrun.map -Ttext $(ROM) -Tbss $(BSS) -o zrun
+	$(LD) zrun.o stdlib.o zsolo.o $(LIBS) -Map zrun.map -Ttext $(ROM) -Tbss $(BSS) -o zrun
 	$(SIZE) zrun
 
 zrun.o:	zrun.c zarr.h
 	$(CC) -DROM=$(ROM) -DBSS=$(BSS) $(CFLAGS) -c zrun.c
 
-zarr.h: of
+zarr.h: of ../misc/zbuild
 	../misc/zbuild of >zarr.h
+
+../misc/zbuild:
+	cd ../misc && $(MAKE) zbuild
 
 #
 # Basic header-file dependancies

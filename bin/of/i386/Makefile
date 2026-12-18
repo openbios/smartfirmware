@@ -12,57 +12,67 @@
 #-DSUN_COMPATIBILITY
 OPTS=-DDMA_TEST -DSUN_COMPATIBILITY -DISA_HACK -DPCI_TABLE_SMALL
 
-# cross-hosting gcc
+# cross-hosting gcc (Homebrew: brew install i686-elf-gcc)
 #
-#COMP=i386-unknown-elf-
+COMP=i686-elf-
 CC=$(COMP)gcc
 LD=$(COMP)ld
 AS=$(COMP)as
 SIZE=$(COMP)size
 OBJCOPY=$(COMP)objcopy
 STRIP=$(COMP)strip
+AR=$(COMP)ar
 
 LOADADDR=0x00500000
 STACKADDR=0x0000FFFC
 
+# directory to copy the images to (e.g. /tftpboot); empty to skip
+TFTPDIR=
+
+# zlib sources: see ../zlib.mk
 ZDIR=zlib
 
+# GNU make: where the shared sources are
+VPATH=..:../pci:../isa:../usb:../scsi:../fs:../exe
+
 AFLAGS=-DLOADADDR=${LOADADDR} -DSTACKADDR=${STACKADDR}
-CFLAGS=-Wall -pipe -O -I.. -I../pci -I../isa -I../usb \
-	-I../scsi -I../fs -I../exe -I$(ZDIR) -I.  \
+CFLAGS=-Wall -pipe -O -std=gnu99 -ffreestanding -I.. -I../pci -I../isa -I../usb \
+	-I../scsi -I../fs -I../exe -I. $(ZFLAGS) \
 	$(AFLAGS) $(OPTS)
 LFLAGS=-N -Ttext ${LOADADDR} -nostdlib
-LIBS=$(ZDIR)/libz.a /usr/lib/libc.a	\
-#LIBS=$(ZDIR)/libz.a /usr/local/$(COMP)/lib/libc.a	\
-#		/usr/local/lib/gcc-lib/$(COMP)/2.97/libgcc.a
+# libgcc supplies the 64-bit division helpers
+LIBS=$(ZLIB) `$(CC) -print-libgcc-file-name`
 
 all: of
+
+include ../zlib.mk
 
 
 OBJS= start.o main.o fcdrv.o \
 	cmdio.o control.o display.o errs.o exec.o funcs.o packages.o table.o \
 	funcs64.o forth.o device.o other.o admin.o nvedit.o debug.o machdep.o \
 	client.o nvram.o fb.o stdlib.o alloc.o chosen.o memory.o obptftp.o \
-	deblock.o disklbl.o root.o cpu.o failsafe.o \
+	deblock.o disklbl.o root.o cpu.o failsafe.o hammer.o \
 	isa.o isabase.o ns16550.o vga.o ne2000.o kbd.o ata.o atadisk.o \
 	pci.o pciprobe.o pcidev.o ppb.o pcialloc.o pcicode.o pcibase.o \
 	cardbus.o pciisa.o pcidisp.o amdlance.o decether.o ethexpro.o ncrscsi.o \
 	scsi.o scsidisk.o \
 	usb.o usbhub.o usbkbd.o ohci.o uhci.o \
 	fs.o dospart.o dosfat.o bsdpart.o bsdufs.o ext2fs.o iso9660.o \
-	exe.o loadfc.o aout.o coff.o elf.o gzip.o rawbin.o
+	exe.o loadfc.o aout.o coff.o elf.o gzip.o rawbin.o zsolo.o
 #	moddi3.o umoddi3.o divdi3.o udivdi3.o qdivrem.o
 
-of:	$(OBJS)
+of:	$(OBJS) $(ZLIB)
 	$(LD) $(LFLAGS) -o of -M $(OBJS) $(LIBS) >of.map
 	$(SIZE) of
-	cp of /tftpboot/kernel
+	[ -z "$(TFTPDIR)" ] || cp of $(TFTPDIR)/kernel
 
 tags: of
 	../mktags *.[hcS] ../*.[hc] ../isa/*.[hc] ../pci/*.[hc] ../scsi/*.[hc]
 
-clean:
-	rm -f *.o of of.* *.4th *.fc
+clean: zlib-clean
+	rm -f *.o of of.* *.4th *.fc fcdrv.c zarr.h zrun zrun.* ofmin ofmin.map .x .y \
+		cpureset.elf cpureset.bin
 
 #
 # ROM-build test
@@ -74,17 +84,17 @@ MEMADDR=0x1000
 ZRUNADDR=0x10000
 
 ROMOPTS= $(AFLAGS) -DROM -DROMADDR=${ROMADDR} -DMEMADDR=${MEMADDR} \
-	-DZRUNADDR=${ZRUNADDR} -I$(ZDIR)
+	-DZRUNADDR=${ZRUNADDR} -std=gnu99 -ffreestanding $(ZFLAGS)
 
-of.rom: ofmin cpureset.o of.z
+of.rom: ofmin cpureset.bin of.z
 	dd bs=0x37000 conv=sync count=1 < of.z > of.rom
 	$(OBJCOPY) -v -S -O binary -R .data ofmin .x
 	$(OBJCOPY) -v -S -O binary -R .text -R .rodata ofmin .y
 	cat .x .y | dd obs=0x08F00 conv=osync >> of.rom
-	cat cpureset.o >> of.rom
+	cat cpureset.bin >> of.rom
 	ls -l of.rom
 
-of.z: of
+of.z: of ../misc/zbuild
 	$(OBJCOPY) -v -S -O binary of of.x
 	../misc/zbuild -r of.x > of.z
 
@@ -99,22 +109,23 @@ ofmin.o:	ofmin.c zarr.h
 startr.o:	start.S Makefile
 	$(CC) ${ROMOPTS} -Wall -pipe -Os -I.. -I. -c start.S -o startr.o
 
-zarr.h:	zrun
+zarr.h:	zrun ../misc/tohex
 	$(OBJCOPY) -v -S -O binary zrun zrun.bin
 	../misc/tohex zrun.bin zrun > zarr.h
 
-zrun:	zrun.o stdlib.o
+zrun:	zrun.o stdlib.o zsolo.o $(ZLIB)
 	$(LD) -s -N -Ttext ${ZRUNADDR} -Map zrun.map -o zrun \
-			zrun.o stdlib.o $(LIBS)
+			zrun.o stdlib.o zsolo.o $(LIBS)
 
 zrun.o: zrun.c machdep.h
 	$(CC) ${ROMOPTS} -Wall -pipe -Os -I.. -I. -c zrun.c
 
 end.o:	end.S Makefile
 
-cpureset.o:	cpureset.S Makefile
-	as86 -0 -l cpureset.lst -b cpureset.oo cpureset.S
-	dd if=cpureset.oo of=cpureset.o bs=0x5 skip=1
+# the reset vector code for the top 251 bytes of the ROM (raw binary)
+cpureset.bin:	cpureset.S Makefile
+	$(CC) -c cpureset.S -o cpureset.elf
+	$(OBJCOPY) -O binary -j .text cpureset.elf cpureset.bin
 
 #
 # client-interface demo program - needs to be built as ELF binary
@@ -122,7 +133,7 @@ cpureset.o:	cpureset.S Makefile
 chello:	chello.o sfclient.o
 	$(LD) -s -N -Ttext 0x200000 -e main -Map chello.map -o chello \
 			chello.o sfclient.o $(LIBS)
-	cp chello /tftpboot
+	[ -z "$(TFTPDIR)" ] || cp chello $(TFTPDIR)
 
 chello.o: ../misc/chello.c ../misc/sfclient.h machdep.h
 sfclient.o: ../misc/sfclient.c ../misc/sfclient.h machdep.h
@@ -130,7 +141,7 @@ sfclient.o: ../misc/sfclient.c ../misc/sfclient.h machdep.h
 ctst:	ctst.o sfclient.o stdlib.o
 	$(LD) -s -N -Ttext 0x200000 -e main -Map chello.map -o ctst \
 			ctst.o sfclient.o stdlib.o $(LIBS)
-	cp ctst /tftpboot
+	[ -z "$(TFTPDIR)" ] || cp ctst $(TFTPDIR)
 
 ctst.o: ctst.c ../misc/sfclient.h machdep.h
 	$(CC) ${CFLAGS} -I../misc -c ctst.c
@@ -138,11 +149,14 @@ ctst.o: ctst.c ../misc/sfclient.h machdep.h
 #
 # for debugging Fcode drivers
 #
-fcdrv.c: ../fcode/if_em.fc
+fcdrv.c: ../fcode/if_em.fc ../misc/tohex
 	../misc/tohex ../fcode/if_em.fc fcdrv_image > fcdrv.c
 
 ../fcode/if_em.fc: ../fcode/if_em.c
-	cd ../fcode; make
+	cd ../fcode && $(MAKE) if_em.fc
+
+../misc/tohex ../misc/zbuild:
+	cd ../misc && $(MAKE) `basename $@`
 
 
 #

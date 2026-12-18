@@ -38,9 +38,11 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <sys/types.h>
 #include <sys/fcntl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 /*
  * This code implements the AUTODIN II polynomial

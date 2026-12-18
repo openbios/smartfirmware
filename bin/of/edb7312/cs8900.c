@@ -330,23 +330,23 @@ dump_regs(Environ *e, volatile uByte *base)
 {
 	uShort temp;
 
-	dprintf("\n");
-	dprintf("EISA ID: %#x\n", readreg(base, PP_EISA_SIG));
-	dprintf("Chip ID: %#x\n", readreg(base, PP_CHIPID));
-	dprintf("I/O base address: %#x\n", readreg(base, PP_IOBASE));
-	dprintf("Interrupt Number: %#x\n", readreg(base, PP_INTNUM));
-	dprintf("DMA Channel Number: %#x\n", readreg(base, 0x24));
-	dprintf("DMA Start of Frame: %#x\n", readreg(base, 0x26));
-	dprintf("DMA Frame Count: %#x\n", readreg(base, 0x28));
-	dprintf("RxDMA Byte Count: %#x\n", readreg(base, 0x2A));
-	dprintf("Memory Base Address: %#x%04x\n", readreg(base, 0x2E),
+	sf_dprintf("\n");
+	sf_dprintf("EISA ID: %#x\n", readreg(base, PP_EISA_SIG));
+	sf_dprintf("Chip ID: %#x\n", readreg(base, PP_CHIPID));
+	sf_dprintf("I/O base address: %#x\n", readreg(base, PP_IOBASE));
+	sf_dprintf("Interrupt Number: %#x\n", readreg(base, PP_INTNUM));
+	sf_dprintf("DMA Channel Number: %#x\n", readreg(base, 0x24));
+	sf_dprintf("DMA Start of Frame: %#x\n", readreg(base, 0x26));
+	sf_dprintf("DMA Frame Count: %#x\n", readreg(base, 0x28));
+	sf_dprintf("RxDMA Byte Count: %#x\n", readreg(base, 0x2A));
+	sf_dprintf("Memory Base Address: %#x%04x\n", readreg(base, 0x2E),
 			readreg(base, 0x2C));
-	dprintf("Boot PROM Base Address: %#x%04x\n", readreg(base, 0x32),
+	sf_dprintf("Boot PROM Base Address: %#x%04x\n", readreg(base, 0x32),
 			readreg(base, 0x30));
-	dprintf("Boot PROM Address Mask: %#x%04x\n", readreg(base, 0x36),
+	sf_dprintf("Boot PROM Address Mask: %#x%04x\n", readreg(base, 0x36),
 			readreg(base, 0x34));
-	dprintf("EEPROM Command: %#x\n", readreg(base, 0x40));
-	dprintf("Receive Frame Byte Counter: %#x\n", readreg(base, 0x50));
+	sf_dprintf("EEPROM Command: %#x\n", readreg(base, 0x40));
+	sf_dprintf("Receive Frame Byte Counter: %#x\n", readreg(base, 0x50));
 	dump_bits(e, "RxCFG", rxcfg_bits, readreg(base, 0x102));
 	dump_bits(e, "RxCTL", rxctl_bits, readreg(base, 0x104));
 	dump_bits(e, "TxCFG", txcfg_bits, readreg(base, 0x106));
@@ -381,7 +381,7 @@ dump_regs(Environ *e, volatile uByte *base)
 		dump_bits(e, "ISQ - TxCol", txcol_bits, temp);
 		break;
 	default:
-		dprintf("ISQ: %#x\n", temp);
+		sf_dprintf("ISQ: %#x\n", temp);
 		break;
 	}
 
@@ -399,7 +399,7 @@ dump_regs(Environ *e, volatile uByte *base)
 	dump_bits(e, "LineST", linest_bits, readreg(base, 0x134));
 	dump_bits(e, "SelfST", selfst_bits, readreg(base, PP_SELFST));
 	dump_bits(e, "BusST", busst_bits, readreg(base, 0x138));
-	dprintf("TDR: %#x\n", readreg(base, 0x13C));
+	sf_dprintf("TDR: %#x\n", readreg(base, 0x13C));
 }
 #else
 #	define dump_regs(e, s)	/* e, s */
@@ -858,7 +858,7 @@ read_mac_addr(Environ *e, Package *pkg, Self *s)
 		return E_BAD_ARGUMENT;
 
 	/* may need to swap the two halves of data */
-#ifdef BIG_ENDIAN
+#ifdef SF_BIG_ENDIAN
 	s->mac_addr[0] = buf[5];
 	s->mac_addr[1] = buf[4];
 	s->mac_addr[2] = buf[7];

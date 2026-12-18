@@ -2,24 +2,36 @@
 #
 
 # build options for SmartFirmware
-# OPTS=-DFAKE_PCI -DDEBUG_MALLOC -DSTANDALONE -DSF_64BIT -DLITTLE_ENDIAN
+# OPTS=-DFAKE_PCI -DDEBUG_MALLOC -DSTANDALONE -DSF_64BIT -DSF_LITTLE_ENDIAN
 #
 OPTS=-O
 #OPTS=-O -DDEBUG_MALLOC
 
-# cross-hosting gcc
+# cross-hosting gcc (Homebrew: brew install arm-none-eabi-gcc); the EP7312
+# is an ARM720T core
 #
-COMP=arm-unknown-elf
+COMP=arm-none-eabi
+ARCH=-mcpu=arm720t -marm
 CC= $(COMP)-gcc
 LD= $(COMP)-ld
 AS=	$(COMP)-as
 SIZE=	$(COMP)-size
 OBJCOPY=	$(COMP)-objcopy
+AR=	$(COMP)-ar
 
+# directories to copy the images to; empty to skip
+TFTPDIR=
+DOWNLOADDIR=
+
+# zlib sources: see ../zlib.mk
 ZDIR=zlib
-AFLAGS=	-x assembler-with-cpp -traditional-cpp
-CFLAGS= -Wall -I- -I.. -I../fs -I../exe \
-	-I../misc -I. -I$(ZDIR) $(OPTS) -fsigned-char -fno-builtin
+ZARCH=$(ARCH)
+
+# GNU make: where the shared sources are
+VPATH=..:../fs:../exe:../isa
+AFLAGS=	$(ARCH) -x assembler-with-cpp -traditional-cpp
+CFLAGS= -Wall $(ARCH) -std=gnu99 -ffreestanding -I- -I.. -I../fs -I../exe \
+	-I../misc -I. $(ZFLAGS) $(OPTS) -fsigned-char -fno-builtin
 #LFLAGS = -oformat binary -s -N -Ttext 0xF7020000 -e start -defsym _etext=etext
 LFLAGS = -s -N -Ttext 0xF7020000 -e start -defsym _etext=etext
 LELFFLAGS = -s -N -Ttext 0xF7020000 -e start -defsym _etext=etext
@@ -27,21 +39,24 @@ LELFFLAGS = -s -N -Ttext 0xF7020000 -e start -defsym _etext=etext
 LFLAGS_WIG = -s -N -Ttext 0xC0100000 -e start -defsym _etext=etext
 LFLAGS_RAM = -s -N -Ttext 0xF0100000 -e start -defsym _etext=etext
 LFLAGS_RAM2 = -s -N -Ttext 0xF0200000 -e start -defsym _etext=etext
-LIBS=$(ZDIR)/libz.a /usr/local/$(COMP)/lib/libc.a	\
-	/usr/local/lib/gcc-lib/$(COMP)/2.96/libgcc.a
+LIBS=$(ZLIB) `$(CC) $(ARCH) -print-libgcc-file-name`
 
 OBJS= machdep.o main.o cmdio.o control.o display.o errs.o exec.o funcs.o \
 	packages.o table.o failsafe.o funcs64.o forth.o device.o other.o \
-	admin.o nvedit.o debug.o fsutils.o cpu-arm.o arm.o root.o fb.o stdlib.o \
+	admin.o nvedit.o debug.o cpu-arm.o arm.o root.o fb.o stdlib.o \
 	alloc.o chosen.o memory.o nvram.o obptftp.o deblock.o disklbl.o client.o \
 	fs.o dospart.o dosfat.o bsdpart.o bsdufs.o iso9660.o \
 	exe.o loadfc.o coff.o elf.o gzip.o fb7312.o screen.o kbd.o kbd_test.o \
 	cs8900.o uart.o console.o sram.o misc.o \
-	flash.o nand.o gflash.o flash_intel.o flash_sharp.o mmu.o ide.o atadisk.o 
+	flash.o nand.o gflash.o flash_intel.o flash_sharp.o flash_sst.o mmu.o \
+	ide.o atadisk.o \
+	zsolo.o
 
 all:	of of.wig of.ram of.ram2 
+
+include ../zlib.mk
  
-of:	locore.o rev.o $(OBJS) markrom
+of:	locore.o rev.o $(OBJS) $(ZLIB) markrom
 	$(LD) $(LFLAGS) -Map of.map -o of.elf locore.o rev.o $(OBJS) $(LIBS)
 	$(OBJCOPY) -O binary of.elf of
 #	dd if=of.tmp of=of.tmpa bs=1k count=20
@@ -50,38 +65,38 @@ of:	locore.o rev.o $(OBJS) markrom
 #	rm of.tmp of.tmpa of.tmpb
 	./markrom of
 #	cp of /var/tmp/ep7312/download/of.rom
-	cp of /tftpboot
-	../inno/mapsort.sh of.map >of.map.sorted
+	[ -z "$(TFTPDIR)" ] || cp of $(TFTPDIR)
+	[ ! -x ../inno/mapsort.sh ] || ../inno/mapsort.sh of.map >of.map.sorted
 
-of.elf:	locore.o rev.o $(OBJS) markrom
+of.elf:	locore.o rev.o $(OBJS) $(ZLIB) markrom
 	$(LD) $(LELFFLAGS) -o of.elf locore.o rev.o $(OBJS) $(LIBS)
  
-of.wig:	locore.wig.o rev.o $(OBJS) 
+of.wig:	locore.wig.o rev.o $(OBJS) $(ZLIB) 
 	$(LD) $(LFLAGS_WIG) -Map of.wig.map -o of.wig.elf locore.wig.o rev.o $(OBJS) $(LIBS)
 	$(OBJCOPY) -O binary of.wig.elf of.wig
-	cp of.wig /var/tmp/of.out
-	../inno/mapsort.sh of.wig.map >of.wig.map.sorted
+	[ -z "$(DOWNLOADDIR)" ] || cp of.wig $(DOWNLOADDIR)/`basename of.out`
+	[ ! -x ../inno/mapsort.sh ] || ../inno/mapsort.sh of.wig.map >of.wig.map.sorted
  
 x:	locore.o rev.o x.o initmap.o
 	$(LD) $(LFLAGS) -Map x.map -o x locore.o rev.o x.o initmap.o
 	dd if=x of=xx bs=64k count=1 conv=sync
 	mv xx x
-	cp x /var/tmp/ep7312/download/x.rom
-	../inno/mapsort.sh x.map >x.map.sorted
+	[ -z "$(DOWNLOADDIR)" ] || cp x $(DOWNLOADDIR)/`basename ep7312/download/x.rom`
+	[ ! -x ../inno/mapsort.sh ] || ../inno/mapsort.sh x.map >x.map.sorted
  
 x.wig:	locore.wig.o rev.o x.o initmap.o
 	$(LD) $(LFLAGS_WIG) -Map x.wig.map -o x.wig locore.wig.o rev.o x.o initmap.o
-	cp x.wig /var/tmp/x.out
-	../inno/mapsort.sh x.wig.map >x.wig.map.sorted
+	[ -z "$(DOWNLOADDIR)" ] || cp x.wig $(DOWNLOADDIR)/`basename x.out`
+	[ ! -x ../inno/mapsort.sh ] || ../inno/mapsort.sh x.wig.map >x.wig.map.sorted
  
-of.ram:	locore.ram.o rev.o $(OBJS) 
+of.ram:	locore.ram.o rev.o $(OBJS) $(ZLIB) 
 	$(LD) $(LFLAGS_RAM) -Map of.ram.map -o of.ram locore.ram.o rev.o $(OBJS) $(LIBS)
-	cp of.ram /tftpboot
+	[ -z "$(TFTPDIR)" ] || cp of.ram $(TFTPDIR)
  
-of.ram2:	locore.ram.o rev.o $(OBJS) 
+of.ram2:	locore.ram.o rev.o $(OBJS) $(ZLIB) 
 	$(LD) $(LFLAGS_RAM2) -Map of.ram2.map -o of.ram2 locore.ram.o rev.o $(OBJS) $(LIBS)
-	cp of.ram2 /tftpboot
-	../inno/mapsort.sh of.ram2.map >of.ram2.map.sorted
+	[ -z "$(TFTPDIR)" ] || cp of.ram2 $(TFTPDIR)
+	[ ! -x ../inno/mapsort.sh ] || ../inno/mapsort.sh of.ram2.map >of.ram2.map.sorted
 
 tags: of
 	../mktags *.[hcS] ../*.[hc] ../isa/*.[hc] ../pci/*.[hc] \
@@ -90,8 +105,8 @@ tags: of
 markrom:	markrom.c
 	cc -o markrom markrom.c
 
-clean:
-	rm -f *.o of of.*
+clean: zlib-clean
+	rm -f *.o of of.* markrom
 
 
 #
@@ -112,6 +127,7 @@ exec.o:		../exec.c ../defs.h machdep.h
 failsafe.o:	../failsafe.c ../defs.h machdep.h
 flash_intel.o:	../flash_intel.c ../defs.h machdep.h
 flash_sharp.o:	../flash_sharp.c ../defs.h machdep.h
+flash_sst.o:	../flash_sst.c ../defs.h machdep.h
 forth.o:	../forth.c ../defs.h machdep.h
 fsutils.o:	../fsutils.c ../defs.h machdep.h
 funcs.o:	../funcs.c ../defs.h machdep.h
@@ -164,13 +180,13 @@ cmpdi2.o:	$(MIPS)/cmpdi2.c
 rev.o:	rev.c $(OBJS) locore.o locore.ram.o locore.wig.o
 	$(CC) $(CFLAGS) -DREVISION=\"`./increv`\" -DBUILDTIME=\"`date +%Y%m%d%H%M%S`\" -c $<
 locore.o:	locore.S ../defs.h ../isa/isa.h machdep.h
-	$(CC) -DROM -DMMU -Wall -I. $(OPTS) -c $<
+	$(CC) $(ARCH) -DROM -DMMU -Wall -I. $(OPTS) -c $<
 locore.ram.o:	locore.S ../defs.h ../isa/isa.h machdep.h
-	$(CC) -DMMU -Wall -I. $(OPTS) -c locore.S -o locore.ram.o
+	$(CC) $(ARCH) -DMMU -Wall -I. $(OPTS) -c locore.S -o locore.ram.o
 locore.wig.o:	locore.S ../defs.h ../isa/isa.h machdep.h
-	$(CC) -DWIG -Wall -I. $(OPTS) -c locore.S -o locore.wig.o
+	$(CC) $(ARCH) -DWIG -Wall -I. $(OPTS) -c locore.S -o locore.wig.o
 pagetable.o:	pagetable.s ../defs.h ../isa/isa.h machdep.h
-	$(CC) -DROM -Wall -I. $(OPTS) -c $<
+	$(CC) $(ARCH) -DROM -Wall -I. $(OPTS) -c $<
 
 #
 # file-system specific objects

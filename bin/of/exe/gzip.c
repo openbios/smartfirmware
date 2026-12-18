@@ -51,6 +51,7 @@
 #define uInt zuInt
 #define uLong zuLong
 #include "zlib.h"
+#include "zsolo.h"
 #undef Byte
 #undef uInt
 #undef uLong
@@ -79,6 +80,10 @@ ungzip(Bytef *dest, uLongf *destLen, const Bytef *source, zuLong sourceLen)
 	int err;
 
 	memset(&stream, 0, sizeof stream);
+#ifdef Z_SOLO
+	stream.zalloc = sf_zalloc;	/* no default allocator without a libc */
+	stream.zfree = sf_zfree;
+#endif
 	stream.next_in = (Bytef *)source;
 	stream.avail_in = (uInt)sourceLen;
 	stream.next_out = dest;

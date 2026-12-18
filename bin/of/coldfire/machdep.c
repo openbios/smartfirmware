@@ -104,24 +104,33 @@ do_main(void)
 void
 debug_write(int ch)
 {
-	asm("	move.l	8(%a6),%d1");
-	asm("	move.l	#0x13,%d0");
-	asm("	trap	#15");
+	/* dBUG trap #15 services: function code in d0, argument/result in d1.
+	   (Extended asm: the arguments are not necessarily at 8(%a6), as
+	   compilers no longer always set up a frame pointer.) */
+	register int d1 __asm__("d1") = ch;
+
+	__asm__ __volatile__("move.l #0x13,%%d0\n\ttrap #15"
+			: "+d" (d1) : : "d0", "memory");
 }
 
 int
 debug_read(void)
 {
-	asm("	move.l	#0x10,%d0");
-	asm("	trap	#15");
-	asm("	move.l	%d1,%d0");
+	register int d1 __asm__("d1");
+
+	__asm__ __volatile__("move.l #0x10,%%d0\n\ttrap #15"
+			: "=d" (d1) : : "d0", "memory");
+	return d1;
 }
 
 int
 debug_char_avail(void)
 {
-	asm("	move.l	#0x14,%d0");
-	asm("	trap	#15");
+	register int d0 __asm__("d0");
+
+	__asm__ __volatile__("move.l #0x14,%%d0\n\ttrap #15"
+			: "=d" (d0) : : "d1", "memory");
+	return d0;
 }
 
 
@@ -142,7 +151,7 @@ uInt g_machine_memory_offset = 0;
    - probably won't need to be modified much
  */
 void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
 	va_list args;
 	Byte *s, *s2;
@@ -397,7 +406,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p << BYTE_SIZE;
 #else
@@ -406,7 +415,7 @@ machine_unalign_read(Environ *e, Cell addr, Cell *value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		n = *p++;
 		n |= *p++ << BYTE_SIZE;
 		n |= *p++ << (BYTE_SIZE * 2);
@@ -436,7 +445,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 	switch (size)
 	{
 	case sizeof (Word):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p = (value >> BYTE_SIZE) & BYTE_MASK;
 #else
@@ -445,7 +454,7 @@ machine_unalign_write(Environ *e, Cell addr, Cell value, int size)
 #endif
 		break;
 	case sizeof (Int):
-#ifdef LITTLE_ENDIAN
+#ifdef SF_LITTLE_ENDIAN
 		*p++ = value & BYTE_MASK;
 		*p++ = (value >> BYTE_SIZE) & BYTE_MASK;
 		*p++ = (value >> (BYTE_SIZE * 2)) & BYTE_MASK;
@@ -618,72 +627,72 @@ CC(machine_secondary_diag)	/* (--) */
 Retcode
 cpu_register_read(Environ *e, Cell creg, Cell *value)
 {
-	*value = 0;		/* ptr assumed to be in %a0 */
+	*value = 0;
 
 	switch (creg)
 	{
 	case REG_D0:
-		asm("	move.l %d0,(%a0)");
+		__asm__ __volatile__("move.l %%d0,%0" : "=m" (*value));
 		break;
 	case REG_D1:
-		asm("	move.l %d1,(%a0)");
+		__asm__ __volatile__("move.l %%d1,%0" : "=m" (*value));
 		break;
 	case REG_D2:
-		asm("	move.l %d2,(%a0)");
+		__asm__ __volatile__("move.l %%d2,%0" : "=m" (*value));
 		break;
 	case REG_D3:
-		asm("	move.l %d3,(%a0)");
+		__asm__ __volatile__("move.l %%d3,%0" : "=m" (*value));
 		break;
 	case REG_D4:
-		asm("	move.l %d4,(%a0)");
+		__asm__ __volatile__("move.l %%d4,%0" : "=m" (*value));
 		break;
 	case REG_D5:
-		asm("	move.l %d5,(%a0)");
+		__asm__ __volatile__("move.l %%d5,%0" : "=m" (*value));
 		break;
 	case REG_D6:
-		asm("	move.l %d6,(%a0)");
+		__asm__ __volatile__("move.l %%d6,%0" : "=m" (*value));
 		break;
 	case REG_D7:
-		asm("	move.l %d7,(%a0)");
+		__asm__ __volatile__("move.l %%d7,%0" : "=m" (*value));
 		break;
 
 	case REG_A0:
-		asm("	move.l %a0,(%a0)");
+		__asm__ __volatile__("move.l %%a0,%0" : "=m" (*value));
 		break;
 	case REG_A1:
-		asm("	move.l %a1,(%a0)");
+		__asm__ __volatile__("move.l %%a1,%0" : "=m" (*value));
 		break;
 	case REG_A2:
-		asm("	move.l %a2,(%a0)");
+		__asm__ __volatile__("move.l %%a2,%0" : "=m" (*value));
 		break;
 	case REG_A3:
-		asm("	move.l %a3,(%a0)");
+		__asm__ __volatile__("move.l %%a3,%0" : "=m" (*value));
 		break;
 	case REG_A4:
-		asm("	move.l %a4,(%a0)");
+		__asm__ __volatile__("move.l %%a4,%0" : "=m" (*value));
 		break;
 	case REG_A5:
-		asm("	move.l %a5,(%a0)");
+		__asm__ __volatile__("move.l %%a5,%0" : "=m" (*value));
 		break;
 	case REG_A6:
-		asm("	move.l %a6,(%a0)");
+		__asm__ __volatile__("move.l %%a6,%0" : "=m" (*value));
 		break;
 	case REG_A7:
-		asm("	move.l %a7,(%a0)");
+		__asm__ __volatile__("move.l %%a7,%0" : "=m" (*value));
 		break;
 
 	case REG_PC:
-		asm("	move.l #.,(%a0)");
+		__asm__ __volatile__("move.l #.,%0" : "=m" (*value));
 		break;
 
 	case REG_CCR:
-		asm("	move.w %ccr,%d1");
-		asm("	move.l %d1,(%a0)");
+		__asm__ __volatile__("move.w %%ccr,%%d1\n\tmove.l %%d1,%0"
+				: "=m" (*value) : : "d1");
 		break;
 
 	case REG_SR:
-		asm("	move.w %sr,%d1");
-		asm("	move.l %d1,(%a0)");
+		__asm__ __volatile__("move.w %%sr,%%d1\n\tmove.l %%d1,%0"
+				: "=m" (*value) : : "d1");
 		break;
 
 	case REG_VBR:
@@ -700,93 +709,94 @@ cpu_register_read(Environ *e, Cell creg, Cell *value)
 Retcode
 cpu_register_write(Environ *e, Cell creg, Cell value)
 {
-	/* value assumed to be 16(%sp) */
+	/* copy value into the live register (extended asm: no assumptions
+	   about where the compiler keeps the arguments) */
 
 	switch (creg)
 	{
 	case REG_D0:
-		asm("	move.l 16(%sp),%d0");
+		__asm__ __volatile__("move.l %0,%%d0" : : "g" (value));
 		break;
 	case REG_D1:
-		asm("	move.l 16(%sp),%d1");
+		__asm__ __volatile__("move.l %0,%%d1" : : "g" (value));
 		break;
 	case REG_D2:
-		asm("	move.l 16(%sp),%d2");
+		__asm__ __volatile__("move.l %0,%%d2" : : "g" (value));
 		break;
 	case REG_D3:
-		asm("	move.l 16(%sp),%d3");
+		__asm__ __volatile__("move.l %0,%%d3" : : "g" (value));
 		break;
 	case REG_D4:
-		asm("	move.l 16(%sp),%d4");
+		__asm__ __volatile__("move.l %0,%%d4" : : "g" (value));
 		break;
 	case REG_D5:
-		asm("	move.l 16(%sp),%d5");
+		__asm__ __volatile__("move.l %0,%%d5" : : "g" (value));
 		break;
 	case REG_D6:
-		asm("	move.l 16(%sp),%d6");
+		__asm__ __volatile__("move.l %0,%%d6" : : "g" (value));
 		break;
 	case REG_D7:
-		asm("	move.l 16(%sp),%d7");
+		__asm__ __volatile__("move.l %0,%%d7" : : "g" (value));
 		break;
 
 	case REG_A0:
-		asm("	move.l 16(%sp),%a0");
+		__asm__ __volatile__("move.l %0,%%a0" : : "g" (value));
 		break;
 	case REG_A1:
-		asm("	move.l 16(%sp),%a1");
+		__asm__ __volatile__("move.l %0,%%a1" : : "g" (value));
 		break;
 	case REG_A2:
-		asm("	move.l 16(%sp),%a2");
+		__asm__ __volatile__("move.l %0,%%a2" : : "g" (value));
 		break;
 	case REG_A3:
-		asm("	move.l 16(%sp),%a3");
+		__asm__ __volatile__("move.l %0,%%a3" : : "g" (value));
 		break;
 	case REG_A4:
-		asm("	move.l 16(%sp),%a4");
+		__asm__ __volatile__("move.l %0,%%a4" : : "g" (value));
 		break;
 	case REG_A5:
-		asm("	move.l 16(%sp),%a5");
+		__asm__ __volatile__("move.l %0,%%a5" : : "g" (value));
 		break;
 	case REG_A6:
-		asm("	move.l 16(%sp),%a6");
+		__asm__ __volatile__("move.l %0,%%a6" : : "g" (value));
 		break;
 	case REG_A7:
-		asm("	move.l 16(%sp),%a7");
+		__asm__ __volatile__("move.l %0,%%a7" : : "g" (value));
 		break;
 
 	case REG_PC:
-		asm("	move.l 16(%sp),%a0");
-		asm("	jmp (%a0)");
+		__asm__ __volatile__("move.l %0,%%a0\n\tjmp (%%a0)"
+				: : "g" (value) : "a0");
 		break;
 
 	case REG_CCR:
-		asm("	move.l 16(%sp),%d1");
-		asm("	move.w %d1,%ccr");
+		__asm__ __volatile__("move.l %0,%%d1\n\tmove.w %%d1,%%ccr"
+				: : "g" (value) : "d1");
 		break;
 
 	case REG_SR:
-		asm("	move.l 16(%sp),%d1");
-		asm("	move.w %d1,%sr");
+		__asm__ __volatile__("move.l %0,%%d1\n\tmove.w %%d1,%%sr"
+				: : "g" (value) : "d1");
 		break;
 
 	case REG_VBR:
-		asm("	move.l 16(%sp),%d1");
-		asm("	movec  %d1,%vbr");
+		__asm__ __volatile__("move.l %0,%%d1\n\tmovec  %%d1,%%vbr"
+				: : "g" (value) : "d1");
 		break;
 
 	case REG_CACR:
-		asm("	move.l 16(%sp),%d1");
-		asm("	movec  %d1,%cacr");
+		__asm__ __volatile__("move.l %0,%%d1\n\tmovec  %%d1,%%cacr"
+				: : "g" (value) : "d1");
 		break;
 
 	case REG_ACR0:
-		asm("	move.l 16(%sp),%d1");
-		asm("	movec  %d1,%acr0");
+		__asm__ __volatile__("move.l %0,%%d1\n\tmovec  %%d1,%%acr0"
+				: : "g" (value) : "d1");
 		break;
 
 	case REG_ACR1:
-		asm("	move.l 16(%sp),%d1");
-		asm("	movec  %d1,%acr1");
+		__asm__ __volatile__("move.l %0,%%d1\n\tmovec  %%d1,%%acr1"
+				: : "g" (value) : "d1");
 		break;
 	}
 
@@ -894,8 +904,7 @@ static const Initentry init_registers[] =
 Retcode
 machine_code_jump(Environ *e, void *addr)
 {
-	asm("	move.l 12(%sp),%a0");
-	asm("	jmp (%a0)");
+	__asm__ __volatile__("jmp (%0)" : : "a" (addr));
 
 	/* should never get here */
 	return NO_ERROR;

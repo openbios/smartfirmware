@@ -138,7 +138,7 @@ copypagetables(uLong *table, int level)
 
     if (ntable == NULL)
     {
-		dprintf("Fatal error allocating initial page tables\n");
+		sf_dprintf("Fatal error allocating initial page tables\n");
 spin:	goto spin; 
     }
 
@@ -297,10 +297,10 @@ void
 init_virtual()
 {
 	uLong *l4 = (uLong *)OF_PA_TO_VA(page_table_base());
-//	dprintf("Initial page tables\n");
+//	sf_dprintf("Initial page tables\n");
 //	dumppagetables(l4);
 	l4 = copypagetables(l4, 4);
-//	dprintf("Copied page tables\n");
+//	sf_dprintf("Copied page tables\n");
 //	dumppagetables(l4);
 
 	flush_caches();
@@ -1056,7 +1056,7 @@ mmu_init_translations(Environ *e)
 //	Int inst;
 	Retcode ret;
 
-//	dprintf("Page tables before mmu_init_translations\n");
+//	sf_dprintf("Page tables before mmu_init_translations\n");
 //	dumppagetables((uLong *)page_table_base());
 
 	for (virt = 0; read_mapping(&virt, &phys, &size, &mode); virt += size)

@@ -35,140 +35,119 @@
  *   Please contact CodeGen for details. http://www.codegen.com/)
  */
 
-; (c) Copyright 1996,1998,2000 by CodeGen, Inc.  All Rights Reserved.
-; Some code cribbed from OpenBSD i386 biosboot.S to setup flat 32-bit mode.
-;
-; to assemble:
-; 	as86 -0 -l c.l -b c.o c.S
-;	dd if=c.o of=c.oo bs=0x5 skip=1
-; then pad+append to end of C image, and adjust entry point below
-;
+/* (c) Copyright 1996,1998,2000 by CodeGen, Inc.  All Rights Reserved.
+ * Some code cribbed from OpenBSD i386 biosboot.S to setup flat 32-bit mode.
+ *
+ * CPU reset code at the very top of the ROM: switch to flat 32-bit
+ * protected mode and jump to the 32-bit start.S code (_start) at STARTADDR.
+ * This was as86 source; it is now GNU as (AT&T syntax) and assembles to
+ * the same bytes.  The image covers BASE..0xFFFFFFFA and is appended to
+ * the end of the ROM image (see the Makefile).  Nothing here is
+ * relocated: label addresses are computed as BASE + offset.
+ */
 
+#define BASE		0xFFFFFF00	/* where the first byte ends up */
+#define STARTADDR	0xFFFF7000	/* start of the 32-bit C image */
+#define ABS(label)	(BASE + ((label) - gtab))
 
-; where start of image should be in ROM
-STARTADDR	set	0xFFFF7000
+	.text
+	.code16
 
-
-; start of our 16-bit bootstrap code that launchs to 32-bit world
-;
-	.org 0xFFFFFF00
-	use16
-
-
-; global segment table
-;
+/* global segment table */
 gtab:
-	.align	4
-							; segment 0x00 : null
+						/* segment 0x00 : null */
 	.long	0, 0
-							; segment 0x08 : flat code
-	.word	0xFFFF					; lolimit
-	.word	0						; lobase
-	.byte	0						; midbase
-	.byte	31 | 0 | 0x80			; RWXAC, dpl = 0, present
-	.byte	0xf | 0 | 0x40 | 0x80	; hilimit, xx, 32bit, 4k granularity
-	.byte	0						; hibase
-
-							; segment 0x10 : flat data
-	.word	0xFFFF					; lolimit
-	.word	0						; lobase
-	.byte	0						; midbase
-	.byte	19 | 0 | 0x80			; RWA, dpl = 0, present
-	.byte	0xf | 0 | 0x40 | 0x80	; hilimit, xx, 32bit, 4k granularity
-	.byte	0						; hibase
-
-							; segment 0x18 : null
+						/* segment 0x08 : flat code */
+	.word	0xFFFF				/* lolimit */
+	.word	0				/* lobase */
+	.byte	0				/* midbase */
+	.byte	31 | 0 | 0x80			/* RWXAC, dpl = 0, present */
+	.byte	0xf | 0 | 0x40 | 0x80		/* hilimit, xx, 32bit, 4k granularity */
+	.byte	0				/* hibase */
+						/* segment 0x10 : flat data */
+	.word	0xFFFF				/* lolimit */
+	.word	0				/* lobase */
+	.byte	0				/* midbase */
+	.byte	19 | 0 | 0x80			/* RWA, dpl = 0, present */
+	.byte	0xf | 0 | 0x40 | 0x80		/* hilimit, xx, 32bit, 4k granularity */
+	.byte	0				/* hibase */
+						/* segment 0x18 : null */
 	.long	0, 0
 
 Gdtr:
 	.word	4 * 8 - 1
-	.long	gtab
+	.long	ABS(gtab)
 
 
-; hard reset - cpureset vector (below) jumps here to start things off
-;
+/* hard reset - the cpureset vector (below) jumps here to start things off */
 reset:
-	use16
-
-	; needed for some processors?
+	/* needed for some processors? */
 	nop
 	nop
 	nop
 
-	; disable all interrupts
+	/* disable all interrupts */
 	cli
 	cld
 
-	; invalidate the TLB
-	xor  eax, eax
-	mov  cr3, eax
+	/* invalidate the TLB */
+	xorl	%eax, %eax
+	movl	%eax, %cr3
 
-	; invalidate cache and make sure it is turned off
+	/* invalidate cache and make sure it is turned off */
 	invd
-	mov		eax, cr0 
-	or		eax, #0x60000000
-	mov		cr0, eax
+	movl	%cr0, %eax
+	orl	$0x60000000, %eax
+	movl	%eax, %cr0
+
+	/* init segment regs to point to CS for now (no RAM yet)
+	   (leave ss pointing to low-RAM) */
+	movw	%cs, %bx
+	movw	%bx, %ds
+	xorw	%bx, %bx
+	movw	%bx, %es
+	movw	%ax, %fs
+	movw	%dx, %gs
+
+	/* load the gdtr.  We run in real mode with CS = DS = 0xF000 here
+	   (the top 64k of the ROM, as aliased below 1MB), so the operand
+	   must be the 16-bit offset of Gdtr in that segment.  (as86 encoded
+	   "lgdt [Gdtr]" with the 32-bit address 0xFFFFFF20, which exceeds
+	   the 64k real-mode segment limit and does not load our GDT.)
+	   data32 makes lgdt load all 32 bits of the GDT base. */
+	lgdtl	(ABS(Gdtr) & 0xFFFF)
+
+	/* set the PE bit of CR0 */
+	movl	%cr0, %eax
+	orl	$0x01, %eax			/* CR0 PE */
+	movl	%eax, %cr0
+
+	/* intersegment jump to flush the pipeline and reload CS */
+	ljmpl	$0x8, $ABS(mode32)
 
 
-	; init segment regs to point to CS for now (no RAM yet)
-	; (leave ss pointing to low-RAM)
-	mov		bx, cs
-	mov		ds, bx
-	xor		bx, bx
-	mov		es, bx
-	mov		fs, ax
-	mov		gs, dx
-
-
-	; load the gdtr
-	.byte 0x66		; data32
-	lgdt	[Gdtr]
-
-
-	; set the PE bit of CR0
-	mov		eax, cr0 
-	or		eax, #0x01	; CR0 PE
-	mov		cr0, eax
-
-	use32
-
-	; make intrasegment jump to flush the processor pipeline and
-	; reload CS register
-
-	;.byte 0x67		; addr32
-	.byte 0x66		; data32
-	jmp far 0x8:mode32
-
-
-; running in 32-bit flat memory-space - init stuff before jumping to C
-;
+/* running in 32-bit flat memory-space - init stuff before jumping to C */
+	.code32
 mode32:
-	use32
+	/* set up ds, ss, es, etc */
+	movl	$0x10, %eax
+	movw	%ax, %ds
+	movw	%ax, %ss
+	movw	%ax, %es
+	movw	%ax, %fs
+	movw	%ax, %gs
 
-	; 32bit mode
-	; set up ds, ss, es, etc
-	mov		eax, #0x10
-	mov		ds, ax
-	mov		ss, ax
-	mov		es, ax
-	mov		fs, ax
-	mov		gs, ax
+	/* set up our stack at the top of DOS mem (640k) */
+	movl	$0x0A0000, %esp
 
-	; set up our stack at the top of DOS mem (640k)
-	mov		esp, #0x0A0000
-
-	jmp		0x8:#STARTADDR	; entry point for 32-bit start.S code (_start)
+	ljmp	$0x8, $STARTADDR		/* 32-bit start.S code (_start) */
 
 
-
-
-; reset vector must end up at 0xFFFFFFF0 (0xF000:FFF0) phys addr
-;
-	.org 0xFFFFFFF0
+/* reset vector must end up at 0xFFFFFFF0 (0xF000:FFF0) phys addr */
+	.org	0xF0
 cpureset:
-	use16
-
-	jmp 0xF000:(reset & 0xFFFF)
+	.code16
+	ljmp	$0xF000, $(ABS(reset) & 0xFFFF)
 	nop
 	nop
 	nop

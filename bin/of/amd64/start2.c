@@ -47,13 +47,12 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdarg.h>
-#include <string.h>
 #include <ctype.h>
 
 /*#define DEBUG*/
 
 #ifdef DEBUG
-#define DPRINTF(x)		dprintf x
+#define DPRINTF(x)		sf_dprintf x
 #else
 #define DPRINTF(x)
 #endif
@@ -377,7 +376,7 @@ vbprintf(char *buf, const char *fmt, va_list args)
 }
 
 static void
-dprintf(const char *fmt, ...)
+sf_dprintf(const char *fmt, ...)
 {
     va_list args;
     char buf[1024];
@@ -730,10 +729,10 @@ setup(void)
 #ifdef DEBUG
     {
 	long *pgtab = (long*)STACKADDR;
-	dprintf("page-tables: %#x:\n", pgtab);
-	dprintf("	0x%08x.%08x.%08x.%08x\n",
+	sf_dprintf("page-tables: %#x:\n", pgtab);
+	sf_dprintf("	0x%08x.%08x.%08x.%08x\n",
 		pgtab[0], pgtab[1], pgtab[2], pgtab[3]);
-	dprintf("	0x%08x.%08x.%08x.%08x\n",
+	sf_dprintf("	0x%08x.%08x.%08x.%08x\n",
 		pgtab[4], pgtab[5], pgtab[6], pgtab[7]);
     }
 #endif

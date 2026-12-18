@@ -52,7 +52,7 @@ void __main() { }
 /* debug printf - could use varargs and vsprintf if so desired
  */
 void
-dprintf(const char *str)
+sf_dprintf(const char *str)
 {
 #ifdef DEBUG
 	sf_puts(str);
