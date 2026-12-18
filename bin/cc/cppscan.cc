@@ -93,7 +93,7 @@ Cpp::cleanupbuf()
 		if (len)
 		{
 			if (to != copy)
-				memcpy(to, copy, len);
+				memmove(to, copy, len);	// in-place: the ranges overlap
 
 			to += len;
 		}
@@ -679,15 +679,17 @@ Cpp::scan(Cpp_node_list *buf, boolean retwhsp)
 				*p = '\0';
 				ss = node.text = strget(s);
 				*p = c;
-				ss += strlen(ss) - 1;
+				int sslen = strlen(ss);
+				ss += sslen - 1;
 				c = tolower(*ss);
 
 				// check for type suffix at the end of this integer value
 				if (ret == INTVAL)
 				{
-					// we ignore case here
-					c2 = tolower(ss[-1]);
-					int c3 = tolower(ss[-2]);
+					// we ignore case here; short literals have no room
+					// for a two-letter suffix, so don't look before them
+					c2 = (sslen >= 2) ? tolower(ss[-1]) : '\0';
+					int c3 = (sslen >= 3) ? tolower(ss[-2]) : '\0';
 
 					if (c2 == 'l' && (c == 'l' || c3 == 'l')) // 123*LL 123LL*
 					{

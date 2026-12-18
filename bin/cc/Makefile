@@ -1,9 +1,12 @@
 # Copyright (c) 1992 by Parag Patel.  All Rights Reserved.
 # $Header: /u/cgt/cvs/bin/cc/Makefile,v 1.75 1999/09/26 18:51:18 parag Exp $
 
-CC = gcc
+CXX = c++
 YACC = yacc
-CFLAGS = -O -g -pipe -Wall -I/cgt/include
+CGTDIR = /cgt
+LIBDIR = ../../lib
+WACCO = ../wacco/wacco
+CFLAGS = -O -g -pipe -Wall -I$(LIBDIR)/cgt -I$(LIBDIR)/integer -I$(LIBDIR)/floatc
 yFLAGS = -dv
 
 FILES = Makefile Makefile.be CCtst.make FEATURES \
@@ -31,46 +34,49 @@ COBJS = parser.o cckey.o ccsym.o cctype.o cctype2.o ccrules.o ccstor.o \
 	cceval.o ccinit.o ccdebug.o dummy.o
 FCODE = fcode.o ccfcode.o
 CTREE = cctree.o cctree2.o ccmain.o
-M68K = /cgt/lib/gen68k.o
-HC11 = /cgt/lib/genhc11.o
-LIBS = -L/cgt/lib -lfloat -linteger -laoa -lcgt -lm -lc
-TLIBS = -L/cgt/lib -lcg -lir -ltree -lutil \
-	-lfloat -linteger -laoa -lcgt -lm -lc
+M68K = $(CGTDIR)/lib/gen68k.o
+HC11 = $(CGTDIR)/lib/genhc11.o
+# The in-tree libraries; AOA (a malloc replacement) is not linked in, as it
+# is not safe on 64-bit hosts and the system malloc does fine.
+CGTLIBS = $(LIBDIR)/floatc/libfloat.a $(LIBDIR)/integer/libinteger.a \
+	$(LIBDIR)/cgt/libcgt.a
+LIBS = $(CGTLIBS) -lm
+TLIBS = -L$(CGTDIR)/lib -lcg -lir -ltree -lutil $(CGTLIBS) -lm
 
 #all: cctst cc-fcode cc-m68k cc-hc11 cpptst test tags
 all: cctst cc-fcode cpptst
 
 export: cc-fcode
-	cp -f cc-fcode /cgt/bin
+	cp -f cc-fcode $(CGTDIR)/bin
 
 cctst: $(COBJS) $(CPPOBJS) cctst.o 
-	$(CC) $(CFLAGS) -o cctst $(CPPOBJS) $(COBJS) cctst.o $(LIBS)
+	$(CXX) $(CFLAGS) -o cctst $(CPPOBJS) $(COBJS) cctst.o $(LIBS)
 cctst.o: cctst.cc cc.h ccsym.h cctype.h cpp.h ccsetup.h
 
 cc-fcode: $(COBJS) $(FCODE) $(CPPOBJS)
-	$(CC) $(CFLAGS) -o cc-fcode $(CPPOBJS) $(COBJS) $(FCODE) $(LIBS)
+	$(CXX) $(CFLAGS) -o cc-fcode $(CPPOBJS) $(COBJS) $(FCODE) $(LIBS)
 ccfcode.o: ccfcode.cc cc.h ccsym.h cctype.h cpp.h
 fcode.o: fcode.cc cc.h ccsym.h cctype.h cpp.h
 
 ccmain.o: ccmain.cc cc.h ccsym.h cctype.h cpp.h
 
 cc-m68k: $(COBJS) $(CTREE) $(CPPOBJS) $(M68K)
-	$(CC) $(CFLAGS) -o cc-m68k $(CPPOBJS) $(COBJS) $(CTREE) $(M68K) $(TLIBS)
+	$(CXX) $(CFLAGS) -o cc-m68k $(CPPOBJS) $(COBJS) $(CTREE) $(M68K) $(TLIBS)
 
 cc-hc11: $(COBJS) $(CTREE) $(CPPOBJS) $(HC11)
-	$(CC) $(CFLAGS) -o cc-hc11 $(CPPOBJS) $(COBJS) $(CTREE) $(HC11) $(TLIBS)
+	$(CXX) $(CFLAGS) -o cc-hc11 $(CPPOBJS) $(COBJS) $(CTREE) $(HC11) $(TLIBS)
 
 cctst.exe: $(COBJS) $(CTREE) $(CPPOBJS)
 	echo $(CFLAGS) -o cctst.exe $(CPPOBJS) $(COBJS) $(CTREE) $(LIBS) >linkit
-	$(CC) @linkit
+	$(CXX) @linkit
 
 cpptst: cppmain.o $(CPPOBJS)
-	$(CC) $(CFLAGS) -o cpptst cppmain.o $(CPPOBJS) $(LIBS)
+	$(CXX) $(CFLAGS) -o cpptst cppmain.o $(CPPOBJS) $(LIBS)
 cppmain.o: cppmain.cc cpp.h cppdefs.h
 
 cpptst.exe: cppmain.o $(CPPOBJS)
 	echo $(CFLAGS) -o cpptst.exe cppmain.o $(CPPOBJS) $(LIBS) >linkit
-	$(CC) @linkit
+	$(CXX) @linkit
 
 test: testcpp tests
 
@@ -115,12 +121,12 @@ cctree.o: cctree.cc cctree.h cctype.h ccsym.h ccnode.h cc.h cpp.h cppdefs.h toke
 cctree2.o: cctree2.cc cctree.h cctype.h ccsym.h ccnode.h cc.h cpp.h cppdefs.h tokens.h
 ccdebug.o: ccdebug.cc cctype.h ccsym.h ccnode.h cc.h
 parser.o: parser.cc cpp.h cppdefs.h cc.h ccsym.h ccnode.h cctype.h
-parser.cc: ccgram.w
-	wacco ccgram.w
+parser.cc tokens.h: ccgram.w
+	$(WACCO) ccgram.w
 
 .SUFFIXES:	.cc .o
 .cc.o:
-	$(CC) $(CFLAGS) -c $<
+	$(CXX) $(CFLAGS) -c $<
 
 clean:
 	rm -f *.o cc-* cctst cpptst lexyy.* ytab.* mon.out

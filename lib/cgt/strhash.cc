@@ -91,10 +91,15 @@ strhashpjw(char const *s)
 unsigned long
 strhash(char const *str)
 {
-    unsigned long hash = 0;
+    // 32-bit unsigned arithmetic so every host gets the same value (and so
+    // hash tables iterate in the same order everywhere)
+    uint32_t hash = 0;
+
+    if (str == NULL)
+	return 0;
 
     while (*str != '\0')
-	hash = (hash << 2) + *str++;
+	hash = (hash << 2) + (unsigned char)*str++;
 
     return hash ^ (hash >> 16);
 }
@@ -102,11 +107,14 @@ strhash(char const *str)
 unsigned long
 strhashi(char const *str)
 {
-    unsigned int hash = 0;
+    uint32_t hash = 0;
+
+    if (str == NULL)
+	return 0;
 
     while (*str != '\0')
     {
-	hash = (hash << 2) + tolower(*str);
+	hash = (hash << 2) + (unsigned char)tolower((unsigned char)*str);
 	str++;
     }
 

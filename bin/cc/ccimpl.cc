@@ -46,8 +46,8 @@
 
 implement_array(Type_arr, Type*, 64);
 implement_array(Param_arr, Param, 32);
-implement_hashtable(Symbol_tab, Symbol_iter, Symbol, const char*, ptrhash);
-implement_hashtableiter(Symbol_tab, Symbol_iter, Symbol, const char*, ptrhash);
+implement_hashtable(Symbol_tab, Symbol_iter, Symbol, const char*, strhash);
+implement_hashtableiter(Symbol_tab, Symbol_iter, Symbol, const char*, strhash);
 implement_array(Symbol_arr, Symbol*, 32);
 implement_array(Scope_list, Scope*, 64);
 implement_array(Node_arr, Node*, 256);
