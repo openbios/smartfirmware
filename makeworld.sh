@@ -29,11 +29,15 @@ export*)
     ;;
 esac
 
-# Libraries that assume 32-bit pointers (malloc replacements and AOA's
-# garbage collector); nothing else needs them, so a failure is not fatal.
+# Libraries that assume 32-bit pointers or an old Unix memory layout
+# (malloc replacements and AOA's garbage collector); nothing else needs
+# them, so a failure is not fatal.
+SKIPPED=
 optional() {
-    (cd "$1"; $MAKE CGTDIR="$CGTDIR" $CMD) ||
+    (cd "$1"; $MAKE CGTDIR="$CGTDIR" $CMD) || {
 	echo "makeworld: WARNING: $1 failed to build (32-bit only?)" >&2
+	SKIPPED="$SKIPPED $1"
+    }
 }
 
 (cd bin/ccgen; $MAKE CGTDIR="$CGTDIR" $CMD)
@@ -52,3 +56,11 @@ optional lib/wgmalloc
 # (cd lib/sym; $MAKE $CMD)
 # (cd lib/clib; $MAKE $CMD)
 # (cd lib/edit; $MAKE $CMD)
+
+set +x
+echo
+echo "makeworld: $CMD done."
+if [ -n "$SKIPPED" ]; then
+    echo "makeworld: these optional libraries do not build on this host and"
+    echo "were skipped (nothing else needs them):$SKIPPED"
+fi
