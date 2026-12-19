@@ -45,6 +45,7 @@
 
 #define boolean bogus_bool
 #include <fcntl.h>
+#include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
 #undef boolean
@@ -140,8 +141,21 @@ Cpp::Cpp()
 
 	time_t now;
 	struct tm *tbuf;
-	now = time((time_t*)NULL);
-	tbuf = localtime(&now);
+	const char *epoch = getenv("SOURCE_DATE_EPOCH");
+
+	/* for reproducible builds, take __DATE__ and __TIME__ (in UTC) from
+	   SOURCE_DATE_EPOCH if it is set, see
+	   https://reproducible-builds.org/specs/source-date-epoch/ */
+	if (epoch != NULL && *epoch != '\0')
+	{
+		now = (time_t)strtoll(epoch, NULL, 10);
+		tbuf = gmtime(&now);
+	}
+	else
+	{
+		now = time((time_t*)NULL);
+		tbuf = localtime(&now);
+	}
 
 	static const char *month[] = { "Jan", "Feb", "Mar", "Apr", "May",
 			"Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
