@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # cc-fcode takes __DATE__ and __TIME__ from this, so that every host
+  # generates the same Fcode (the time of the initial import)
+  SOURCE_DATE_EPOCH: "1163598713"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # CodeGen tools, libraries and SmartFirmware's host build, built and
+  # tested natively
+  host:
+    name: host (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-24.04
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+          - name: macos-arm64
+            os: macos-latest
+            variant: console  # no X11 headers on the macOS runners
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev zlib1g-dev
+      - name: Build
+        run: ci/build-host.sh ${{ matrix.variant }}
+      - name: Test
+        run: ci/test-host.sh ci-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: output-${{ matrix.name }}
+          path: ci-out
+
+  # 32-bit Linux hosts, in containers
+  host-32bit:
+    name: host (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-i386
+            platform: linux/386
+          - name: linux-armv7
+            platform: linux/arm/v7  # emulated
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up QEMU
+        if: matrix.name == 'linux-armv7'
+        uses: docker/setup-qemu-action@v3
+      - name: Build and test
+        run: |
+          docker run --rm --platform ${{ matrix.platform }} \
+            -e SOURCE_DATE_EPOCH -v "$PWD:/src" -w /src debian:trixie-slim sh -c '
+              apt-get update -qq &&
+              apt-get install -y -qq g++ make libx11-dev zlib1g-dev >/dev/null &&
+              ci/build-host.sh && ci/test-host.sh ci-out'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: output-${{ matrix.name }}
+          path: ci-out
+
+  # big-endian Linux hosts: cross-compiled, run under qemu-user
+  host-big-endian:
+    name: host (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-ppc64
+            triple: powerpc64-linux-gnu
+            qemu: qemu-ppc64
+          - name: linux-ppc
+            triple: powerpc-linux-gnu
+            qemu: qemu-ppc
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq g++ make curl qemu-user g++-${{ matrix.triple }}
+      - name: Fetch zlib
+        run: ci/fetch-zlib.sh /tmp/zlib
+      - name: Build
+        run: ci/build-cross.sh ${{ matrix.triple }} /tmp/zlib/zlib-1.3.1
+      - name: Test
+        run: RUN="${{ matrix.qemu }} -L /usr/${{ matrix.triple }}" ci/test-host.sh ci-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: output-${{ matrix.name }}
+          path: ci-out
+
+  # cc-fcode and SmartFirmware must generate the same Forth and Fcode on
+  # every host
+  compare:
+    needs: [host, host-32bit, host-big-endian]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: output-*
+          path: outputs
+      - name: Compare
+        run: ci/compare.sh outputs/*
+
+  # SmartFirmware ROM ports, cross-compiled with the Homebrew toolchains
+  targets:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains
+        run: brew install i686-elf-gcc x86_64-elf-gcc m68k-elf-gcc arm-none-eabi-gcc
+      - name: Fetch zlib
+        run: ci/fetch-zlib.sh "$RUNNER_TEMP/zlib"
+      - name: Build host tools
+        run: ci/build-host.sh console
+      - name: Build ROM ports
+        run: ci/build-targets.sh "$RUNNER_TEMP/zlib/zlib-1.3.1" ci-images
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rom-images
+          path: ci-images
