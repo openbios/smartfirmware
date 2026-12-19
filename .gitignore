@@ -67,3 +67,8 @@ zlib-obj/
 /bin/of/*/*.bin
 /bin/of/amd64/start1.pad
 /bin/of/amd64/start2r*.s
+
+# ci/ scripts
+/ci-out/
+/ci-images/
+/ci-zlib-*/
