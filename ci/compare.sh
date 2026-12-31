@@ -1,6 +1,8 @@
 #!/bin/sh
 # Check that every host generated the same Forth and Fcode.
-# usage: ci/compare.sh <dir>...	(one ci/test-host.sh output dir per host)
+# usage: ci/compare.sh <dir>...
+#	one directory per host: the examples in its package (ci/package.sh)
+#	or the output of ci/test-host.sh
 set -u
 
 FILES="fcdisp.4th if_wx.4th if_em.4th fcdisp.fc if_wx.fc if_em.fc

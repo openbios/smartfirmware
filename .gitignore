@@ -70,5 +70,6 @@ zlib-obj/
 
 # ci/ scripts
 /ci-out/
+/cc-fcode-*.tar.gz
 /ci-images/
 /ci-zlib-*/
