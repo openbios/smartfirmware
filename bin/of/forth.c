@@ -649,7 +649,8 @@ C(f_dquote)			/* " ([text<">< >] -- text-str text-len) */
 	}
 	
 	*w = '\0';
-	return do_string(e, wordbuf, strlen(wordbuf));
+	/* not strlen(), as the string may have "(00)" in it */
+	return do_string(e, wordbuf, w - wordbuf);
 }
 
 C(f_sdquote)		/* s" ([text<">] -- text-str text-len) */
