@@ -138,7 +138,7 @@ color_get(int /*index*/)		/* color@ (number -- r g b) */
 }
 
 void
-set_colors(char *addr, int start, int count)
+set_colors(uByte *addr, int start, int count)
 		/* set-colors (addr number #numbers --) */
 {
 	int i;
@@ -227,7 +227,7 @@ screen_open(void)			/* screen-open (--) */
 	set_frame_buffer_adr(g_framebuf);
 
 	/* set ISO-standard terminal colors */
-	set_colors((char*)g_iso_colors, 0, ISO_COLORS);
+	set_colors((uByte*)g_iso_colors, 0, ISO_COLORS);
 	color_set(0xFF, 0xFF, 0xFF, 255);
 
 	/* get the default font info and set it up for use */

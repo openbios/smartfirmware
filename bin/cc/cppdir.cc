@@ -44,6 +44,7 @@
 #include <ctype.h>
 
 #define boolean bogus_bool
+#include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <time.h>
@@ -148,8 +149,19 @@ Cpp::Cpp()
 	   https://reproducible-builds.org/specs/source-date-epoch/ */
 	if (epoch != NULL && *epoch != '\0')
 	{
-		now = (time_t)strtoll(epoch, NULL, 10);
+		char *end;
+		errno = 0;
+		long long secs = strtoll(epoch, &end, 10);
+		now = (time_t)secs;
 		tbuf = gmtime(&now);
+
+		// __DATE__ has only 4 digits for the year
+		if (errno != 0 || *end != '\0' || secs < 0 || now != secs ||
+				tbuf == NULL || tbuf->tm_year + 1900 > 9999)
+		{
+			fprintf(stderr, "bad SOURCE_DATE_EPOCH \"%s\"\n", epoch);
+			exit(1);
+		}
 	}
 	else
 	{

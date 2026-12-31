@@ -59,6 +59,49 @@ $C -g -DVENDOR_ID=\"8086\" -DDEVICE_ID=\"1004\" -DSUBSYSTEM_ID=\"0\" \
 $C -g -I../fcode if_em.c > "$OUT/if_em.4th" &&
 	ok "cc-fcode if_em.c" || fail "cc-fcode if_em.c"
 
+# cc-fcode: these use what it does not support, so it must reject them
+cd "$TOP/bin/cc/Tests/fcode"
+for t in bad/*.c; do
+	$C $t > /dev/null 2> "$OUT/bad.err"
+	rc=$?
+	# (above 100: killed by a signal)
+	if [ $rc -ge 1 ] && [ $rc -le 100 ] &&
+			grep -q 'Fcode .*\(not supported\|too long\)' "$OUT/bad.err"
+	then ok "cc-fcode rejects $t"
+	else fail "cc-fcode does not reject $t"; cat "$OUT/bad.err"; fi
+done
+
+# cc-fcode: run compiled code.  Pointers are 32-bit in the generated code,
+# so the tests that need them only work if "of" is a 32-bit (ELF) program.
+runtests=run
+[ "$(head -c 5 "$TOP/bin/of/unix/of" | od -An -tx1 | tr -d ' ')" = 7f454c4601 ] &&
+	runtests="run run32"
+for t in $runtests; do
+	D=; [ $t = run32 ] && D=-DPTR32
+	# *.good must be what the same C program prints natively
+	${HOSTCC:-cc} -w -DHOSTCC $D -o "$OUT/$t.host" run.c &&
+		"$OUT/$t.host" | cmp -s - $t.good &&
+		ok "native run.c $D" || fail "native run.c $D differs from $t.good"
+	$C -g $D run.c > "$OUT/$t.4th" 2> /dev/null &&
+		$RUN "$TOP/bin/of/unix/of" -t "$OUT/$t.4th" "$OUT/$t.fc" \
+			< /dev/null > /dev/null 2>&1
+	# drop the banner, and the LED status at the end
+	$RUN "$TOP/bin/of/unix/of" -f "$OUT/$t.fc" < /dev/null 2>&1 |
+		tr -d '\r' | sed '1,3d;/^LED=/d' > "$OUT/$t.out"
+	if cmp -s "$OUT/$t.out" $t.good; then ok "cc-fcode run.c $D"
+	else fail "cc-fcode run.c $D"; diff $t.good "$OUT/$t.out" | head -20; fi
+done
+
+# SOURCE_DATE_EPOCH: used if valid, else an error
+echo 'char *d = __DATE__ " " __TIME__;' > "$OUT/date.c"
+SOURCE_DATE_EPOCH=0 $C "$OUT/date.c" | grep -q 'Jan  1 1970  0:00:00' &&
+	ok "SOURCE_DATE_EPOCH" || fail "SOURCE_DATE_EPOCH"
+for d in junk 12x -1 99999999999999999999; do
+	SOURCE_DATE_EPOCH=$d $C "$OUT/date.c" > /dev/null 2>&1
+	[ $? = 1 ] && ok "bad SOURCE_DATE_EPOCH $d" ||
+		fail "bad SOURCE_DATE_EPOCH $d"
+done
+
 # SmartFirmware host version: Forth tests, tokenizer, Fcode interpreter
 cd "$TOP/bin/of"
 OF="$RUN ./unix/of"
