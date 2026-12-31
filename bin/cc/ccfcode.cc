@@ -279,7 +279,7 @@ main(int argc, char **argv)
 		g_debug_syms = TRUE;
 		break;
 
-	case 1015:
+	case 1014:
 		gotinit = read_init_file(optarg);
 
 		if (!gotinit)
@@ -342,6 +342,7 @@ main(int argc, char **argv)
 			" --sloppy_args\n");
 		fprintf(stderr, "\t--verbose -v --debug_syms -g"
 			" --clear_includes\n");
+		fprintf(stderr, "\t--init init-file\n");
 		fprintf(stderr, "\t-I include-dir\n");
 		fprintf(stderr, "\t-D macro[=value]\n");
 		fprintf(stderr, "\t-U macro\n");
@@ -405,10 +406,13 @@ main(int argc, char **argv)
 				(unsigned long)(arenasz / 1024), endarena);
 	}
 
-	if (!ret + num_errors())
+	int errs = !ret + num_errors();
+
+	if (errs)
 		printf("\n!!! THIS FILE IS TRASH DUE TO COMPILATION FAILURE !!!\n");
 
-	return !ret + num_errors();
+	// the exit status is only 8 bits wide
+	return errs > 100 ? 100 : errs;
 }
 
 // force a different malloc() to be linked in before the one in -lc

@@ -93,8 +93,10 @@ strtochar(const char *s, boolean wide)
 					for (s++; isxdigit(*s); s++, digits++)
 					{
 						t <<= 4;
-						t += *s < '9' ? *s - '0' : tolower(*s) - 'a' + 10;
+						t += *s <= '9' ? *s - '0' : tolower(*s) - 'a' + 10;
 					}
+
+					s--;	// the last digit is skipped by the for loop above
 
 					c += t;
 					int b = wide ? g_size_wchar_t / g_size_char : 1;

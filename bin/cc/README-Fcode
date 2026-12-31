@@ -1,6 +1,3 @@
-cc-fcode.gz is a gzipped Solaris Sparc executable
-ccfcode.exe.gz is a gzipped WindowsNT command-shell executable
-
 usage: cc-fcode [-options] input-file
 options: --strict_iso --no_warnings
 	--const_strings --syntax_only --sloppy_args --warn2error
@@ -8,9 +5,7 @@ options: --strict_iso --no_warnings
 	-I include-dir
 	-D macro[=value]
 	-U macro
-
-This compiler is limited to generating only about 500 lines of Forth.
-Please contact us to purchase a fully functional version.
+	--init init-file
 
 This compiler is still under development and is likely to still have bugs.
 
@@ -63,14 +58,31 @@ input-file
 -U macro
 	- un-define (clear) a macro definition
 
+--init init-file
+	- read the sizes and alignments of the C types from init-file
+
+
+ENVIRONMENT
+===========
+SOURCE_DATE_EPOCH
+	- if set, __DATE__ and __TIME__ are this time (in seconds since 1970,
+	  UTC) instead of the current local time, for reproducible builds
+
 
 
 LIMITATIONS
 ===========
 no linking so all input must be in a single file
 no floating-point support
-case statements *must* end with a break - no fall-throughs are supported
+case statements *must* end with a break or return - no fall-throughs are
+	supported, except for several case labels on the same statements
+break is only supported as the last thing that is done in a case, including
+	at the end of both branches of an "if" that ends the case
 break and continue inside loops are not supported
+strings in expressions are limited to 255 bytes, including the null - char
+	arrays may be initialized with longer ones
+pointers and ints are 32 bits, so compiled code that follows pointers does
+	not work in a 64-bit SmartFirmware host version ("of")
 gotos and labels are not supported
 ANSI wide-character strings are not supported
 alloca() is not supported

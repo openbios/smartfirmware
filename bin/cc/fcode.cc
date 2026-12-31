@@ -53,6 +53,8 @@
 
 #define ITOSTR(i)	integertostr(i, -16)
 
+#define MAX_FCODE_STRING	255
+
 
 class StorageAllocator
 {
@@ -85,8 +87,12 @@ static boolean g_is_func_call = FALSE;	// hack to quote non-func calls
 // used to generate unique scope numbers for nested scopes in functions
 static int g_scope_id = 0;
 
-// count nested numbers of switches to generate errors for breaks
-static int g_in_switch = 0;
+// TRUE if we are directly in a "case" of a switch, not in a loop inside it
+static boolean g_in_switch = FALSE;
+
+// TRUE if the statement being generated is the last one of its "case", so
+// that a "break" in it only has to fall into the "endof" that follows
+static boolean g_case_tail = FALSE;
 
 // externs defined in ccfcode.cc:
 extern Symbol_arr *g_dev_list;
@@ -99,6 +105,10 @@ extern char *g_sym_alias;
 void
 p(const char *fmt, ...)
 {
+	// #pragmas call this even if only the syntax is being checked
+	if (!g_do_tree)
+		return;
+
 #ifdef LIMITED
 	static int count = LIMITED;
 
@@ -529,6 +539,8 @@ mkstackvars(Scope *sc)
 			mkstackvars(sc->children()->elt(i));
 }
 
+static void mkcond(Expr_node *e);
+
 /* expect stack:
 	(f.1 .. f.n addr --)	struct/array
 	(val shift addr --)		bitfield
@@ -767,39 +779,380 @@ mkassign(Symbol &s)
 	p("\n");
 }
 
-static void
-mkzero(Type &t)
+// number of stack cells do_get() pushes and do_set() pops for this type
+static long
+ncells(Type &t)
 {
-	long count;
+	long count = 1;
 
 	if (t.isstruct())
 	{
 		Struct_type *st = (Struct_type*)&t;
-		if (st->memlist() == NULL)
-			return;
-		count = st->memlist()->size();
+		count = 0;
+
+		if (st->memlist() != NULL)
+			for (int i = 0; i < st->memlist()->size(); i++)
+				count += ncells(*st->memlist()->elt(i)->type());
 	}
 	else if (t.isunion())
 	{
 		Union_type *ut = (Union_type*)&t;
-		mkzero(*ut->memlist()->elt(0)->type());
-		return;
+		count = ncells(*ut->memlist()->elt(0)->type());
 	}
 	else if (t.isarr())
 	{
 		Array_type *at = (Array_type*)&t;
 		integertol(at->len(), count);
-	}
-	else
-	{
-		count = 1;
+		count *= ncells(*at->type());
 	}
 
+	return count;
+}
+
+static void
+mkzeros(long count)
+{
 	if (count > 8)
-		p(" %x 0 do 0 loop", count);
+		p(" %lx 0 do 0 loop", count);
 	else
 		while (count-- > 0)
 			p(" 0");
+}
+
+static void
+mkzero(Type &t)
+{
+	mkzeros(ncells(t));
+}
+
+// push the address of a variable
+static void
+mkaddr(Symbol &s)
+{
+	if (!g_recursive || s.scope() == g_file_scope || s.storage() == STATIC ||
+			s.storage() == EXTERN || s.offset() == NULL)
+		p(" %s", mksymbolname(s));
+	else
+		p(" $frame %s", mkfieldname(s));
+}
+
+// a symbol in a constant expression - its address or, for functions, its
+// xtok, which must be quoted or the function would be called
+static void
+mksymref(Symbol &s)
+{
+	p("%s %s", s.type()->isfunc() ? " [']" : "", mksymbolname(s));
+}
+
+// Generate a Forth string, without the closing quote.  Quotes and anything
+// unprintable have to be in hex.
+static void
+mkstring(const char *s, size_t len)
+{
+	p(" \" ");
+
+	for (; len > 0; s++, len--)
+	{
+		int c = (unsigned char)*s;
+
+		if (c >= ' ' && c < 0x7F && c != '"')
+			p("%c", c);
+		else
+			p("\"(%.2X)", c);
+	}
+}
+
+// Generate the value of an expression that will be stored or passed on.
+// mktree() leaves only the address of some struct/union expressions on the
+// stack: this always gets all of the fields.
+static void
+mkvalue(Expr_node *e)
+{
+	if (!e->type()->issu())
+	{
+		e->mktree();
+		return;
+	}
+
+	switch (e->nodetype())
+	{
+	case N_SYMBOL:
+	case N_ARRAY_REF:
+		e->mktree();
+		do_get(*e->type());
+		break;
+
+	case N_CAST:
+		mkvalue(((Cast_node *)e)->cast());
+		break;
+
+	case N_OPERATOR:
+		{
+			Expr_node *arg = ((Operator_node *)e)->arg();
+
+			// *&x is just x
+			if (((Operator_node *)e)->token() == '*' &&
+					arg->nodetype() == N_OPERATOR &&
+					((Operator_node *)arg)->token() == '&')
+				mkvalue(((Operator_node *)arg)->arg());
+			else
+				e->mktree();
+		}
+
+		break;
+
+	case N_OPERATOR2:
+		{
+			Operator2_node *op = (Operator2_node *)e;
+
+			if (op->token() == ',')
+			{
+				op->arg1()->mktree();
+
+				if (!op->arg1()->type()->isvoid() &&
+						!op->arg1()->type()->issu())
+					p(" drop");
+
+				mkvalue(op->arg2());
+			}
+			else if (op->token() == '=' && op->arg1()->nodetype() == N_SYMBOL)
+			{
+				// a struct assignment leaves nothing on the stack
+				op->mktree();
+				mkvalue(op->arg1());
+			}
+			else
+				eprintf("Fcode use of this struct expression's value"
+						" is not supported.\n");
+		}
+
+		break;
+
+	case N_OPERATOR3:
+		{
+			Operator3_node *op = (Operator3_node *)e;
+			mkcond(op->arg1());
+			p(" if");
+			mkvalue(op->arg2());
+			p(" else");
+			mkvalue(op->arg3());
+			p(" then");
+		}
+
+		break;
+
+	default:
+		e->mktree();
+		break;
+	}
+}
+
+// the string that initializes a char array, or NULL if it is not one
+static String_node *
+init_string(Type &t, Expr_node *e)
+{
+	if (!t.isarr() || e == NULL)
+		return NULL;
+
+	while (e->nodetype() == N_CAST)
+		e = ((Cast_node *)e)->cast();
+
+	if (e->nodetype() == N_INITIALIZER)
+	{
+		Expr_arr &init = ((Initializer_node *)e)->init();
+		return init.size() == 1 ? init_string(t, init.elt(0)) : NULL;
+	}
+
+	return e->nodetype() == N_STRING ? (String_node *)e : NULL;
+}
+
+static void mkaggregate(Type &t, Expr_arr &init, int &loc, boolean emit);
+
+// Generate the value for something of type "t" from the initializer list,
+// starting at "loc", which is moved past the entries used.  Nested braces
+// are optional in C, so how many entries that is depends on the type.
+// If "emit" is FALSE then only "loc" is changed.
+static void
+mkinitval(Type &t, Expr_arr &init, int &loc, boolean emit)
+{
+	if (loc >= init.size() || init.elt(loc) == NULL)
+	{
+		loc++;
+
+		if (emit)
+			mkzero(t);
+
+		return;
+	}
+
+	Expr_node *e = init.elt(loc);
+	String_node *str = init_string(t, e);
+
+	if (str != NULL)
+	{
+		loc++;
+
+		if (!emit)
+			return;
+
+		if (str->is_wide())
+		{
+			eprintf("Wide-character strings are not supported.\n");
+			return;
+		}
+
+		// the first element ends up on top of the stack
+		long len = 0;
+		long slen = str->len();
+		integertol(((Array_type*)&t)->len(), len);
+
+		if (len > slen)
+			mkzeros(len - slen);
+		else
+			slen = len;
+
+		while (--slen >= 0)
+			p(" %x", (unsigned char)str->string()[slen]);
+	}
+	else if (e->nodetype() == N_INITIALIZER)
+	{
+		int subloc = 0;
+		loc++;
+
+		if (emit)
+			mkaggregate(t, ((Initializer_node *)e)->init(), subloc, TRUE);
+	}
+	else if (t.isarr() || (t.issu() && !e->type()->issu()))
+		mkaggregate(t, init, loc, emit);
+	else
+	{
+		loc++;
+
+		if (emit)
+		{
+			if (t.issu())
+				mkvalue(e);
+			else
+				e->mkinit();
+		}
+	}
+}
+
+static void
+mkaggregate(Type &t, Expr_arr &init, int &loc, boolean emit)
+{
+	if (t.isstruct())
+	{
+		// the last field ends up on top of the stack
+		Symbol_arr *mem = ((Struct_type*)&t)->memlist();
+
+		for (int i = 0; mem != NULL && i < mem->size(); i++)
+		{
+			Type &mt = *mem->elt(i)->type();
+
+			if (mt.isbit() && mem->elt(i)->name()[0] == UNNAMED_CHAR)
+			{
+				// these cannot be initialized
+				if (emit)
+					mkzero(mt);
+			}
+			else
+				mkinitval(mt, init, loc, emit);
+		}
+	}
+	else if (t.isunion())
+		mkinitval(*((Union_type*)&t)->memlist()->elt(0)->type(), init, loc,
+				emit);
+	else if (t.isarr())
+	{
+		// The first element ends up on top of the stack, so they have to
+		// be generated backwards: first find where each of them starts.
+		Type &et = *((Array_type*)&t)->type();
+		long len = 0;
+		long n = 0;
+		int *start = new int[init.size() + 1];
+
+		integertol(((Array_type*)&t)->len(), len);
+
+		while (n < len && loc < init.size())
+		{
+			start[n] = loc;
+			mkinitval(et, init, loc, FALSE);
+
+			if (loc == start[n++])
+				break;
+		}
+
+		if (emit)
+		{
+			mkzeros((len - n) * ncells(et));
+
+			while (--n >= 0)
+				mkinitval(et, init, start[n], TRUE);
+		}
+
+		delete [] start;
+	}
+	else
+		mkinitval(t, init, loc, emit);
+}
+
+// store the initial value of a struct, union or array
+static void
+mkinitvar(Symbol &s, Expr_node *e)
+{
+	Type &t = *s.type();
+	String_node *str = init_string(t, e);
+	Array_type *at = (Array_type*)&t;
+
+	if (str != NULL && !str->is_wide() &&
+			at->type()->getsize() == at->type()->getsize().integerclass().one())
+	{
+		// just copy the string
+		long len = 0;
+		long slen = str->len();
+		integertol(at->len(), len);
+
+		if (len > slen)
+		{
+			mkaddr(s);
+			p(" %lx 0 fill", len);
+		}
+		else
+			slen = len;
+
+		for (long i = 0; i < slen; i += MAX_FCODE_STRING)
+		{
+			long n = slen - i;
+
+			mkstring(str->string() + i,
+					n > MAX_FCODE_STRING ? MAX_FCODE_STRING : n);
+			p("\"");
+			mkaddr(s);
+
+			if (i > 0)
+				p(" %lx +", i);
+
+			p(" swap move");
+		}
+
+		p("\n");
+		return;
+	}
+
+	if (e->nodetype() == N_INITIALIZER || str != NULL)
+	{
+		Expr_arr one;
+		int loc = 0;
+		one.end() = e;
+		mkinitval(t, one, loc, TRUE);
+	}
+	else
+		mkvalue(e);
+
+	mkaddr(s);
+	do_set(t);
+	p("\n");
 }
 
 // make tree for this symbol - either global/extern/static data or function
@@ -1008,7 +1361,12 @@ Symbol::mktree()
 		else
 			p("%x buffer: %s", size, mksymbolname(*this));
 
-		if (_node && _node != g_noop_node)
+		if (_node && _node != g_noop_node &&
+				(_type->issu() || _type->isarr()))
+		{
+			mkinitvar(*this, (Expr_node *)_node);
+		}
+		else if (_node && _node != g_noop_node)
 		{
 			_node->mkinit();
 			p(" %s", mksymbolname(*this));
@@ -1045,8 +1403,7 @@ Symbol::mktree()
 
 		if (_type->issu() || _type->isarr())
 		{
-			_node->mkinit();
-			mkassign(*this);
+			mkinitvar(*this, (Expr_node *)_node);
 		}
 		else
 		{
@@ -1147,23 +1504,21 @@ Float_node::mkinit()
 TreeNode *
 String_node::mktree()
 {
-	const char *s = _string;
-
 	if (_wide)
 	{
 		eprintf("Wide-character strings are not supported.\n");
 		return NULL;
 	}
 
-	p(" \" ");
-
-	for (size_t i = 0; i < _len; s++, i++)
+	// the length of an Fcode string is a single byte
+	if (_len + !_forth > MAX_FCODE_STRING)
 	{
-		if (isprint(*s))
-			p("%c", *s);
-		else
-			p("\"(%.2X)", *s);
+		eprintf("Fcode string of %lu bytes is too long, the limit is %d.\n",
+				(unsigned long)(_len + !_forth), MAX_FCODE_STRING);
+		return NULL;
 	}
+
+	mkstring(_string, _len);
 
 	if (_forth)		// no terminating null for Forth strings
 		p("\"");
@@ -1255,7 +1610,7 @@ Symbol_node::mkinit()
 	if (_sym == NULL)
 		return NULL;
 
-	p(" %s", mksymbolname(*_sym));
+	mksymref(*_sym);
 	return g_tree_node;
 }
 
@@ -1337,6 +1692,9 @@ Array_ref_node::mktree()
 LValueTreeNode *
 Func_call_node::mklval()
 {
+	if (_type->issu())
+		eprintf("Fcode field of a returned struct is not supported.\n");
+
 	Func_call_node::mktree();
 	return g_lvaltree_node;
 }
@@ -1344,31 +1702,38 @@ Func_call_node::mklval()
 TreeNode *
 Func_call_node::mktree()
 {
-	Type *t = _func->type();
-
 	// put the args on the stack in reverse order
 	// - we do not support var args yet
 	if (_args != NULL)
 		for (int i = 0; i < _args->size(); i++)
 		{
-			_args->elt(i)->mktree();
-
-			if (_args->elt(i)->type()->issu() &&
-					_args->elt(i)->nodetype() == N_SYMBOL)
-				do_get(*_args->elt(i)->type());
+			mkvalue(_args->elt(i));
 		}
 
-	if (t->isptr())
+	// (*f)() calls the same function as f(), whether f is a function or a
+	// pointer to one
+	Expr_node *func = _func;
+
+	while (func->nodetype() == N_OPERATOR &&
+			(((Operator_node *)func)->token() == '*' ||
+				((Operator_node *)func)->token() == '&') &&
+			(func->type()->isfunc() ||
+				((Operator_node *)func)->arg()->type()->isfunc()))
+		func = ((Operator_node *)func)->arg();
+
+	if (func->nodetype() != N_SYMBOL || !func->type()->isfunc())
 	{
-		_func->mklval();
-		do_get(*t);
+		boolean save_fcall = g_is_func_call;
+		g_is_func_call = FALSE;
+		func->mktree();
+		g_is_func_call = save_fcall;
 		p(" execute");
 	}
 	else
 	{
 		boolean save_fcall = g_is_func_call;
 		g_is_func_call = TRUE;
-		_func->mktree();
+		func->mktree();
 		g_is_func_call = save_fcall;
 	}
 
@@ -1591,7 +1956,7 @@ Operator_node::mktree()
 		break;
 
 	case '!':
-		_arg->mktree();
+		mkcond(_arg);
 		p(" 0<> invert 1 and");
 		break;
 
@@ -1611,7 +1976,7 @@ Operator_node::mkinit()
 
 	if (e.sym != NULL)
 	{
-		p(" %s", mksymbolname(*e.sym));
+		mksymref(*e.sym);
 
 		if (e.ival != NULL && !e.ival->isZero())
 			p(" %s +", ITOSTR(*e.ival));
@@ -1639,42 +2004,57 @@ Delete_node::mktree()
 LValueTreeNode *
 Operator2_node::mklval()
 {
-	if (!_arg1->type()->isptr() && !_arg1->type()->isarr())
-		bug("Operator2_node::mklval(): expected array/pointer");
-
-	switch (_token)
-	{
-	case '+':
-		// TODO
-		_arg1->mktree();
-		_arg2->mktree();
-
-		if (!_arg2->type()->isptr() && !_arg2->type()->isarr())
-		{
-			Integer &i = _arg1->type()->getsize();
-
-			if (i != i.integerclass().one())
-				p(" %s *", ITOSTR(i));
-		}
-
-		p(" +");
-		break;
-
-	case '-':
-		if (_arg2->type()->isptr() || _arg2->type()->isarr())
-			bug("Operator2_node::mklval(): did not expect array/pointer");
-
-		_arg1->mktree();
-		_arg2->mktree();
-		p(" - %s /", ITOSTR(_arg1->type()->getsize()));
-		break;
-
-	default:
+	// pointer arithmetic is the same for lvalues
+	if (_token != '+' && _token != '-')
 		bug("Operator2_node::mklval(): illegal token %d", _token);
-		break;
+
+	Operator2_node::mktree();
+	return g_lvaltree_node;
+}
+
+// do we have to use Forth's unsigned words for an operand of this type?
+// (anything smaller than an int is converted to signed int first)
+static boolean
+is_unsigned(Type *t)
+{
+	if (t->isptr() || t->isarr())
+		return TRUE;
+
+	return t->isint() && !((Int_type *)t)->sign() &&
+			t->getwidth() >= g_size_int;
+}
+
+// sign-extend a signed char or short that was just read with c@ or w@
+static void
+mksignext(Type *t)
+{
+	if (!t->isint() || !((Int_type *)t)->sign() || t->getwidth() >= g_size_int)
+		return;
+
+	int width = t->getwidth();
+	p(" dup %x and if -%x or then", 1 << (width - 1), 1 << width);
+}
+
+// Generate an expression of which only the truth matters: && and || may
+// leave any non-zero value here.
+static void
+mkcond(Expr_node *e)
+{
+	if (e->nodetype() == N_OPERATOR2 && !e->is_int_expr())
+	{
+		Operator2_node *op = (Operator2_node *)e;
+
+		if (op->token() == ANDAND || op->token() == OROR)
+		{
+			mkcond(op->arg1());
+			p(op->token() == ANDAND ? " dup 0<> if drop" : " dup 0= if drop");
+			mkcond(op->arg2());
+			p(" then");
+			return;
+		}
 	}
 
-	return g_lvaltree_node;
+	e->mktree();
 }
 
 TreeNode *
@@ -1689,6 +2069,8 @@ Operator2_node::mktree()
 	if (is_int_expr())
 		return mkinit();
 
+	boolean uns = is_unsigned(_arg1->type()) || is_unsigned(_arg2->type());
+
 	switch (_token)
 	{
 	case '*':
@@ -1700,13 +2082,13 @@ Operator2_node::mktree()
 	case '/':
 		_arg1->mktree();
 		_arg2->mktree();
-		p(" /");
+		p(uns ? " u/mod nip" : " /");
 		break;
 
 	case '%':
 		_arg1->mktree();
 		_arg2->mktree();
-		p(" mod");
+		p(uns ? " u/mod drop" : " mod");
 		break;
 
 	case '+':
@@ -1739,6 +2121,8 @@ Operator2_node::mktree()
 				else
 					p(" %s * -", ITOSTR(i));
 			}
+			else
+				p(" -");
 
 			return g_tree_node;
 		}
@@ -1767,25 +2151,25 @@ Operator2_node::mktree()
 	case '<':
 		_arg1->mktree();
 		_arg2->mktree();
-		p(" < 1 and");
+		p(uns ? " u< 1 and" : " < 1 and");
 		break;
 
 	case '>':
 		_arg1->mktree();
 		_arg2->mktree();
-		p(" > 1 and");
+		p(uns ? " u> 1 and" : " > 1 and");
 		break;
 
 	case LESSEQ:
 		_arg1->mktree();
 		_arg2->mktree();
-		p(" <= 1 and");
+		p(uns ? " u<= 1 and" : " <= 1 and");
 		break;
 
 	case GREATEQ:
 		_arg1->mktree();
 		_arg2->mktree();
-		p(" >= 1 and");
+		p(uns ? " u>= 1 and" : " >= 1 and");
 		break;
 
 	case EQUAL:
@@ -1819,30 +2203,23 @@ Operator2_node::mktree()
 		break;
 
 	case ANDAND:
-		_arg1->mktree();
-		p(" dup 0<> if drop");
-		_arg2->mktree();
-		p(" then");
-		break;
-
 	case OROR:
-		_arg1->mktree();
-		p(" dup 0= if drop");
-		_arg2->mktree();
-		p(" then");
+		// the value must be exactly 0 or 1
+		mkcond(this);
+		p(" 0<> 1 and");
 		break;
 
 	case ',':
 		_arg1->mktree();
 
-		if (!_arg1->type()->isvoid())
+		if (!_arg1->type()->isvoid() && !_arg1->type()->issu())
 			p(" drop");
 
 		_arg2->mktree();
 		break;
 
 	case '=':
-		_arg2->mktree();
+		mkvalue(_arg2);
 
 		if (!_arg2->type()->issu())
 			p(" dup");
@@ -1864,8 +2241,9 @@ Operator2_node::mktree()
 		_arg1->mklval();
 		p(" dup");
 		do_get(*_arg1->type());
+		mksignext(_arg1->type());
 		_arg2->mktree();
-		p(" / tuck swap");
+		p(uns ? " u/mod nip tuck swap" : " / tuck swap");
 		do_set(*_arg1->type());
 		break;
 
@@ -1873,8 +2251,9 @@ Operator2_node::mktree()
 		_arg1->mklval();
 		p(" dup");
 		do_get(*_arg1->type());
+		mksignext(_arg1->type());
 		_arg2->mktree();
-		p(" + tuck swap");
+		p(uns ? " u/mod drop tuck swap" : " mod tuck swap");
 		do_set(*_arg1->type());
 		break;
 
@@ -1927,6 +2306,7 @@ Operator2_node::mktree()
 		_arg1->mklval();
 		p(" dup");
 		do_get(*_arg1->type());
+		mksignext(_arg1->type());
 		_arg2->mktree();
 
 		if (((Int_type *)_arg1->type())->sign())
@@ -1981,7 +2361,7 @@ Operator2_node::mkinit()
 
 	if (e.sym != NULL)
 	{
-		p(" %s", mksymbolname(*e.sym));
+		mksymref(*e.sym);
 
 		if (e.ival != NULL && !e.ival->isZero())
 			p(" %s +", ITOSTR(*e.ival));
@@ -2010,7 +2390,7 @@ Operator3_node::mktree()
 	if (_token != '?')
 		bug("Operator3_node::mktree() illegal token %d", _token);
 
-	_arg1->mktree();
+	mkcond(_arg1);
 	p(" if");
 	_arg2->mktree();
 	p(" else");
@@ -2027,7 +2407,7 @@ Operator3_node::mkinit()
 
 	if (e.sym != NULL)
 	{
-		p(" %s", mksymbolname(*e.sym));
+		mksymref(*e.sym);
 
 		if (e.ival != NULL && !e.ival->isZero())
 			p(" %s +", ITOSTR(*e.ival));
@@ -2138,7 +2518,8 @@ do_cast(Expr_node *expr, Type *from, Type *to)
 		f--;
 		p(" %s and", ITOSTR(f));
 
-		if (tsigned && fsigned)
+		// the value must be preserved, or wrap if "to" is unsigned
+		if (fsigned)
 		{
 			f.makeone();
 			f <<= fwidth - 1;
@@ -2149,6 +2530,14 @@ do_cast(Expr_node *expr, Type *from, Type *to)
 			f--;
 			f.complement();
 			p(" if %s or then", ITOSTR(f));
+
+			if (!tsigned && twidth < g_size_int)
+			{
+				f.makeone();
+				f <<= twidth;
+				f--;
+				p(" %s and", ITOSTR(f));
+			}
 		}
 	}
 
@@ -2186,83 +2575,15 @@ Cast_node::mkinit()
 	return _cast->mkinit();
 }
 
-static void
-mk_struct_init(Struct_type *ts, Expr_arr &init, boolean isinit)
-{
-	int si = init.size();
-	int sm = ts->memlist()->size();
-	int i = 0;
-	int j = 0;
-	Symbol **mem = ts->memlist()->getarr();
-
-	for (; i < si && j < sm; j++)
-	{
-		if (init.elt(i) == NULL)
-		{
-			i++;
-
-			if (isinit)
-				mkzero(*mem[j]->type());
-
-			continue;
-		}
-
-		if (isinit)
-			init.elt(i)->mkinit();
-		else
-			init.elt(i)->mktree();
-
-		i++;
-	}
-
-	if (isinit)
-		for (; j < sm; j++)
-			mkzero(*mem[j]->type());
-}
-
-static void
-mk_array_init(Array_type *ta, Expr_arr &init, boolean isinit)
-{
-	int i = init.size() - 1;
-
-	if (isinit)
-	{
-		Integer len = ta->len();
-		Integer ii(len.integerclass(), init.size());
-		len.sub(ii);
-
-		for (--len; len.isPos(); --len)
-			mkzero(*ta->type());
-	}
-
-	for (; i >= 0; i--)
-		if (init.elt(i) != NULL)
-			isinit ? init.elt(i)->mkinit() : init.elt(i)->mktree();
-		else
-			mkzero(*ta->type());
-}
-
 TreeNode *
 Initializer_node::mkinit()
 {
-	switch (_type->typeval())
-	{
-	case T_STRUCT:
-		mk_struct_init((Struct_type *)_type, _init, TRUE);
-		break;
+	int loc = 0;
 
-	case T_UNION:
-		_init.elt(0)->mkinit();
-		break;
-
-	case T_ARRAY:
-	case T_FUNCTION:
-		mk_array_init((Array_type *)_type, _init, TRUE);
-		break;
-
-	default:
-		bug("Initializer_node::mkinit(): unexpected type %d", _type);
-	}
+	if (_type->isfunc())
+		eprintf("Fcode inline machine code is not supported.\n");
+	else
+		mkaggregate(*_type, _init, loc, TRUE);
 
 	return g_tree_node;
 }
@@ -2270,26 +2591,7 @@ Initializer_node::mkinit()
 TreeNode *
 Initializer_node::mktree()
 {
-	switch (_type->typeval())
-	{
-	case T_STRUCT:
-		mk_struct_init((Struct_type *)_type, _init, FALSE);
-		break;
-
-	case T_UNION:
-		_init.elt(0)->mktree();
-		break;
-
-	case T_ARRAY:
-	case T_FUNCTION:
-		mk_array_init((Array_type *)_type, _init, FALSE);
-		break;
-
-	default:
-		bug("Initializer_node::mkinit(): unexpected type %d", _type);
-	}
-
-	return g_tree_node;
+	return mkinit();
 }
 
 TreeNode *
@@ -2302,40 +2604,173 @@ Label_node::mktree()
 TreeNode *
 Case_node::mktree()
 {
-	if (_stmt)
-	{
-		if (_expr1)
-		{
-			_expr1->mktree();
-			p(" of");
-		}
-		else
-			p(" dup of");
-
-		_stmt->mktree();
-
-		if (!_stmt->check_break())
-			p(" endof");
-
-		if (_expr2)
-			eprintf("Fcode case range statment is not supported.\n");
-	}
-
-	return g_tree_node;
+	// Switch_node::mktree() handles all cases at the top level of a switch
+	eprintf("Fcode case on line %d inside another statement"
+			" is not supported.\n", _line);
+	return NULL;
 }
 
+// Generate the statements first..last-1 of a block.  If they end a "case"
+// then anything after a "break" or "return" is unreachable.
+static void
+mkstmts(Node_arr &stmts, int first, int last)
+{
+	boolean tail = g_case_tail;
+
+	for (int i = first; i < last; i++)
+	{
+		boolean done = tail && stmts.elt(i)->check_break();
+
+		g_case_tail = tail && (done || i == last - 1);
+		stmts.elt(i)->mktree();
+
+		if (done)
+			break;
+
+		if (i < last - 1)
+			p("\n");
+	}
+
+	g_case_tail = tail;
+}
+
+/* Each "case" with all of the statements up to the next one becomes
+		value of ... endof
+   and for several labels on the same statements
+		dup value1 = over value2 = or 0= over + of ... endof
+   which leaves a copy of the switch value for "of" only if one matches.
+   There is no fall-through, so the order does not matter, and "default"
+   must be last since it always matches.
+ */
 TreeNode *
 Switch_node::mktree()
 {
+	boolean save_switch = g_in_switch;
+	boolean save_tail = g_case_tail;
+	Node_arr one;
+	Node_arr *stmts = &one;
+
 	_expr->mktree();
 	p(" case");
-	g_in_switch++;
 
-	if (_stmt)
-		_stmt->mktree();
+	if (_stmt != NULL && _stmt->nodetype() == N_COMPOUND)
+	{
+		stmts = ((Compound_node *)_stmt)->stmts();
+		_stmt->scope()->mktree();
+	}
+	else if (_stmt != NULL)
+		one.end() = _stmt;
 
-	g_in_switch--;
-	p(" endcase");
+	int size = stmts == NULL ? 0 : stmts->size();
+	int deflt = -1;
+	int i = 0;
+
+	// anything before the first case is unreachable
+	while (i < size && stmts->elt(i)->nodetype() != N_CASE)
+		i++;
+
+	// the default case is done last
+	for (boolean dodefault = FALSE; ; )
+	{
+		if (i >= size)
+		{
+			if (dodefault || deflt < 0)
+				break;
+
+			dodefault = TRUE;
+			i = deflt;
+		}
+
+		// collect all labels on this statement
+		Case_node *c = (Case_node *)stmts->elt(i);
+		Node_arr labels;
+		Node *body = c;
+		boolean isdefault = FALSE;
+
+		while (body != NULL && body->nodetype() == N_CASE)
+		{
+			Case_node *l = (Case_node *)body;
+
+			if (l->expr1() == NULL)
+				isdefault = TRUE;
+			else
+				labels.end() = l;
+
+			if (l->expr2() != NULL)
+				eprintf("Fcode case range on line %d is not supported.\n",
+						l->line());
+
+			body = l->stmt();
+		}
+
+		int next = i + 1;
+
+		while (next < size && stmts->elt(next)->nodetype() != N_CASE)
+			next++;
+
+		if (isdefault && !dodefault)
+			deflt = i;
+
+		if (!dodefault && next < size)
+		{
+			boolean ends = body != NULL && body->check_break();
+
+			for (int j = i + 1; j < next; j++)
+				ends = ends || stmts->elt(j)->check_break();
+
+			if (!ends)
+				eprintf("Fcode case on line %d falls through,"
+						" which is not supported.\n", c->line());
+		}
+
+		if (isdefault == dodefault)
+		{
+			p("\n");
+
+			if (isdefault)
+				p(" dup");
+			else if (labels.size() == 1)
+				((Case_node *)labels.elt(0))->expr1()->mktree();
+			else
+			{
+				for (int j = 0; j < labels.size(); j++)
+				{
+					p(j == 0 ? " dup" : " over");
+					((Case_node *)labels.elt(j))->expr1()->mktree();
+					p(j == 0 ? " =" : " = or");
+				}
+
+				p(" 0= over +");
+			}
+
+			p(" of");
+			g_in_switch = TRUE;
+			g_case_tail = TRUE;
+
+			boolean done = body != NULL && body->check_break();
+
+			if (body != NULL)
+			{
+				g_case_tail = done || next == i + 1;
+				body->mktree();
+				g_case_tail = TRUE;
+			}
+
+			if (!done && next > i + 1)
+			{
+				p("\n");
+				mkstmts(*stmts, i + 1, next);
+			}
+
+			p(" endof");
+			g_in_switch = save_switch;
+			g_case_tail = save_tail;
+		}
+
+		i = dodefault ? size : next;
+	}
+
+	p("\n endcase");
 	return g_tree_node;
 }
 
@@ -2346,22 +2781,16 @@ Compound_node::mktree()
 		return NULL;
 
 	_scope->mktree();
-
-	for (int i = 0; i < _stmts->size(); i++)
-	{
-		_stmts->elt(i)->mktree();
-
-		if (i < _stmts->size() - 1)
-			p("\n");
-	}
-
+	mkstmts(*_stmts, 0, _stmts->size());
 	return g_tree_node;
 }
 
 TreeNode *
 If_node::mktree()
 {
-	_expr->mktree();
+	boolean tail = g_case_tail;
+
+	mkcond(_expr);
 	p(" if\n");
 
 	if (_then == g_null_node)
@@ -2376,6 +2805,7 @@ If_node::mktree()
 	if (_else)
 	{
 		p(" else\n");
+		g_case_tail = tail;
 		_else->mktree();
 	}
 
@@ -2383,13 +2813,27 @@ If_node::mktree()
 	return g_tree_node;
 }
 
+// the body of a loop: a "break" in it is not for any switch around the loop
+static void
+mkloopbody(Node *stmt)
+{
+	boolean save_switch = g_in_switch;
+	boolean save_tail = g_case_tail;
+
+	g_in_switch = FALSE;
+	g_case_tail = FALSE;
+	stmt->mktree();
+	g_in_switch = save_switch;
+	g_case_tail = save_tail;
+}
+
 TreeNode *
 While_node::mktree()
 {
 	p("\n begin");
-	_expr->mktree();
+	mkcond(_expr);
 	p(" while\n");
-	_stmt->mktree();
+	mkloopbody(_stmt);
 	p(" repeat");
 	return g_tree_node;
 }
@@ -2398,9 +2842,9 @@ TreeNode *
 Dowhile_node::mktree()
 {
 	p("\n begin");
-	_stmt->mktree();
+	mkloopbody(_stmt);
 	p("\n");
-	_expr->mktree();
+	mkcond(_expr);
 	p(" while repeat");
 	return g_tree_node;
 }
@@ -2415,20 +2859,20 @@ For_node::mktree()
 
 	if (_expr2)
 	{
-		_expr2->mktree();
+		mkcond(_expr2);
 		p(" while\n");
 	}
 
 	if (_stmt)
 	{
-		_stmt->mktree();
+		mkloopbody(_stmt);
 		p("\n");
 	}
 
 	if (_expr3)
 		_expr3->mktree();
 
-	p(" repeat");
+	p(_expr2 ? " repeat" : " again");
 	return g_tree_node;
 }
 
@@ -2455,8 +2899,13 @@ Break_node::mktree()
 		return NULL;
 	}
 
-	/* break only supported in "switch" statements */
-	p(" endof");
+	// only as the last thing in a case, where "endof" follows anyway
+	if (!g_case_tail)
+	{
+		eprintf("Fcode break before the end of a case is not supported.\n");
+		return NULL;
+	}
+
 	return g_tree_node;
 }
 
@@ -2465,10 +2914,7 @@ Return_node::mktree()
 {
 	if (_expr)
 	{
-		_expr->mktree();
-
-		if (_expr->type()->issu())
-			do_get(*_expr->type());
+		mkvalue(_expr);
 	}
 
 	if (g_recursive && g_stkalloc && !g_stkalloc->offset().isZero())

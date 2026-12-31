@@ -167,8 +167,10 @@ String_node::append(const char *str)
 					for (s++; isxdigit(*s); s++, digits++)
 					{
 						val <<= 4;
-						val += *s < '9' ? *s - '0' : tolower(*s) - 'a' + 10;
+						val += *s <= '9' ? *s - '0' : tolower(*s) - 'a' + 10;
 					}
+
+					s--;	// the last digit is skipped by the for loop above
 
 					if ((digits >> 1) > c)
 						warn(HEX_CHARACTER_TOO_BIG, c);

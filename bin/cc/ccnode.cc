@@ -130,7 +130,7 @@ String_node::String_node(String_node &str)
 	_len = str._len;
 	_wide = str._wide;
 	_pascal = str._pascal;
-	_pascal = str._pascal;
+	_forth = str._forth;
 	_dup = str._dup;
 	_label = str._label;
 

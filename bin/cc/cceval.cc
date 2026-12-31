@@ -418,7 +418,7 @@ Operator2_node::eval_const_expr(Const_expr &val1)
 		}
 		else if (sign1 && sign2)
 		{
-			if (val1.ival > val2.ival)
+			if (*val1.ival > *val2.ival)
 				*i = i->integerclass().one();
 			else
 				*i = i->integerclass().zero();
@@ -443,7 +443,7 @@ Operator2_node::eval_const_expr(Const_expr &val1)
 		}
 		else if (sign1 && sign2)
 		{
-			if (val1.ival <= val2.ival)
+			if (*val1.ival <= *val2.ival)
 				*i = i->integerclass().one();
 			else
 				*i = i->integerclass().zero();
@@ -468,7 +468,7 @@ Operator2_node::eval_const_expr(Const_expr &val1)
 		}
 		else if (sign1 && sign2)
 		{
-			if (val1.ival >= val2.ival)
+			if (*val1.ival >= *val2.ival)
 				*i = i->integerclass().one();
 			else
 				*i = i->integerclass().zero();
@@ -491,7 +491,7 @@ Operator2_node::eval_const_expr(Const_expr &val1)
 			else
 				*i = i->integerclass().zero();
 		}
-		else if (val1.ival == val2.ival)
+		else if (*val1.ival == *val2.ival)
 			*i = i->integerclass().one();
 		else
 			*i = i->integerclass().zero();
@@ -506,7 +506,7 @@ Operator2_node::eval_const_expr(Const_expr &val1)
 			else
 				*i = i->integerclass().zero();
 		}
-		else if (val1.ival != val2.ival)
+		else if (*val1.ival != *val2.ival)
 			*i = i->integerclass().one();
 		else
 			*i = i->integerclass().zero();
